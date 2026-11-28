@@ -88,30 +88,36 @@
   </div>
 
 
-  <script>
-  window.onerror = function (m, s, l) {
-    var n = document.getElementById('guest-notice') || document.getElementById('app-notice');
-    if (n) { n.textContent = 'Erreur : ' + m + ' (ligne ' + l + ')'; n.className += ' err'; }
-  };
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script>
-    if (!window.supabase) {
-      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
-    }
-  </script>
-  <script>
+<script>
+  window.__errs = [];
+  window.onerror = function (m, s, l) { window.__errs.push(m + ' (ligne ' + l + ')'); };
+</script>
+<script>
 (async function() {
   "use strict";
   var _a, _b, _c, _d;
+  var __urls = [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.8/dist/umd/supabase.js",
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.21.0/dist/umd/supabase.js",
+    "https://unpkg.com/@supabase/supabase-js@2.39.8/dist/umd/supabase.js",
+    "https://unpkg.com/@supabase/supabase-js@2.4.1/dist/umd/supabase.js"
+  ];
+  for (var __i = 0; __i < __urls.length && !(window.supabase && window.supabase.createClient); __i++) {
+    await new Promise(function (res) {
+      var s = document.createElement("script");
+      s.src = __urls[__i];
+      s.onload = res;
+      s.onerror = function () { window.__errs.push("non charge : " + __urls[__i]); res(); };
+      document.head.appendChild(s);
+    });
+  }
+  var __n = document.getElementById("guest-notice");
   if (!window.supabase || !window.supabase.createClient) {
-    var __n = document.getElementById("guest-notice") || document.getElementById("app-notice");
-    if (__n) {
-      __n.textContent = "Impossible de charger la librairie (connexion internet ?). Recharge la page.";
-      __n.className += " err";
-    }
+    if (__n) { __n.textContent = "Librairie non chargee. " + window.__errs.join(" | "); __n.className += " err"; }
     return;
   }
+  if (__n) { __n.textContent = ""; __n.className = "notice"; }
   const createClient = window.supabase.createClient;
   const SUPABASE_URL = "https://sdgkdiybppvsclgakdem.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP";
