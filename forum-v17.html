@@ -253,6 +253,22 @@
       padding: 7px 10px; border-radius: 5px;
       background: var(--panel-2); color: var(--text); font-weight: 500;
     }
+    .channel-row-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 7px 10px; border-radius: 5px;
+      color: var(--muted); cursor: pointer; margin-bottom: 2px;
+    }
+    .channel-row-item:hover {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+    }
+    .channel-row-item.active {
+      background: var(--panel-2); color: var(--text); font-weight: 500;
+    }
+    .lock-pill {
+      font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      background: rgba(210, 153, 34, 0.16); color: #e3b341;
+      border: 1px solid rgba(210, 153, 34, 0.4); flex-shrink: 0;
+    }
     .me-mini {
       border-top: 1px solid var(--border);
       padding-top: 10px;
@@ -291,6 +307,16 @@
       border-radius: 5px;
     }
     .chat-line:hover { background: rgba(255, 255, 255, 0.025); }
+    .chat-image-attachment {
+      display: block;
+      max-width: min(360px, 100%);
+      max-height: 280px;
+      border-radius: 6px;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      cursor: pointer;
+    }
     .system-announcement {
       display: flex;
       align-items: center;
@@ -320,17 +346,30 @@
       background: var(--bg);
       flex-shrink: 0;
     }
+    .chat-pending-image {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
     .chat-input-box {
-      display: flex; gap: 8px;
+      display: flex; gap: 8px; align-items: center;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 6px 8px;
     }
-    .chat-input-box input {
+    .chat-input-box input[type="text"] {
       flex: 1; background: transparent; border: none; padding: 6px 8px;
     }
-    .chat-input-box input:focus { outline: none; }
+    .chat-input-box input[type="text"]:focus { outline: none; }
 
     /* RIGHT MEMBERS LIST */
     .right-col {
@@ -540,7 +579,7 @@
   <div id="app-screen" class="app-shell hidden">
     <header class="topbar">
       <div class="topbar-left">
-        <strong># général</strong>
+        <strong id="active-channel-title"># général</strong>
         <span class="live-badge"><span class="live-dot"></span>En direct</span>
         <span id="app-notice" class="notice"></span>
       </div>
@@ -571,11 +610,8 @@
       <!-- COLONNE GAUCHE -->
       <aside class="left-col">
         <div>
-          <div class="section-label">Salon textuel</div>
-          <div class="channel-active-row">
-            <span>#</span>
-            <span>général</span>
-          </div>
+          <div class="section-label">Salons textuels</div>
+          <div id="channels-list"></div>
           <div class="muted" style="padding:8px 10px;">Discussions en direct avec les membres approuvés.</div>
         </div>
 
@@ -600,9 +636,16 @@
 
         <!-- SALON GÉNÉRAL (TCHAT STYLE DISCORD) -->
         <div id="chat-panel" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+          <div id="channel-lock-banner" class="dm-request-banner hidden" style="margin:12px 16px 0;"></div>
           <div id="chat-feed" class="chat-feed" style="padding:14px 16px;"></div>
           <div class="chat-input-bar">
+            <div id="chat-pending-image" class="chat-pending-image hidden">
+              <span id="chat-pending-image-name">Image sélectionnée</span>
+              <button type="button" id="btn-clear-chat-image" class="ghost sm">Retirer</button>
+            </div>
             <div class="chat-input-box">
+              <input type="file" id="chat-image-file" accept="image/*" class="hidden" />
+              <button type="button" id="btn-pick-chat-image" class="ghost sm" title="Joindre une image">Image</button>
               <input type="text" id="chat-input" placeholder="Envoyer un message dans # général..." />
               <button id="btn-send-chat">Envoyer</button>
             </div>
@@ -696,6 +739,7 @@
             <div class="row" style="margin-bottom:14px;">
               <button class="ghost sm admin-tab-btn active" data-atab="atab-pending" id="atab-btn-pending">En attente<span id="admin-pending-badge" class="notif-badge hidden">0</span></button>
               <button class="ghost sm admin-tab-btn" data-atab="atab-users" id="atab-btn-users">Tous les membres</button>
+              <button class="ghost sm admin-tab-btn" data-atab="atab-channels" id="atab-btn-channels">Salons</button>
               <button class="ghost sm admin-tab-btn" data-atab="atab-roles" id="atab-btn-roles">Rôles</button>
               <button class="ghost sm admin-tab-btn" data-atab="atab-words" id="atab-btn-words">Mots bannis</button>
               <button class="ghost sm admin-tab-btn" data-atab="atab-logs" id="atab-btn-logs">Logs</button>
@@ -732,6 +776,26 @@
                     </tr>
                   </thead>
                   <tbody id="admin-users-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="atab-channels" class="admin-sec hidden">
+              <div class="muted" style="margin-bottom:8px;">Créer des salons et verrouiller/déverrouiller l'envoi de messages pour les non-admins.</div>
+              <div class="row" style="margin-bottom:12px;">
+                <input type="text" id="new-channel-name" placeholder="Nom du salon (ex: annonces)" />
+                <button id="btn-create-channel" class="sm">Créer le salon</button>
+              </div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Salon</th>
+                      <th>État</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-channels-tbody"></tbody>
                 </table>
               </div>
             </div>
@@ -829,11 +893,19 @@
       `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="#252a36"/><circle cx="40" cy="32" r="14" fill="#6e7681"/><ellipse cx="40" cy="66" rx="24" ry="16" fill="#6e7681"/></svg>`
     );
 
+    const CHANNELS_STORAGE_KEY = 'forum_v17_channels_v1';
+    const CHANNEL_MSG_PREFIX = '__CH__:';
+    const IMAGE_MSG_PREFIX = '__IMG__:';
+    const DEFAULT_CHANNELS = [{ id: 'general', name: 'général', locked: false }];
+
     let session = null;
     let me = null;
     let perms = {};
     let roles = [];
     let members = [];
+    let channels = loadStoredChannels();
+    let activeChannelId = 'general';
+    let pendingChatImageFile = null;
     let dmRequests = [];
     let unreadByPeer = {}; // { peerId: count }
     let selectedDmPeer = null;
@@ -843,6 +915,180 @@
     let presenceChannel = null;
     let onlineUserIds = new Set();
     let toastPeerId = null;
+
+    function loadStoredChannels() {
+      try {
+        const raw = localStorage.getItem(CHANNELS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const hasGen = parsed.some(c => c && c.id === 'general');
+          const clean = parsed.filter(c => c && c.id && c.name).map(c => ({
+            id: String(c.id),
+            name: String(c.name),
+            locked: !!c.locked
+          }));
+          if (clean.length > 0) {
+            return hasGen ? clean : [{ id: 'general', name: 'général', locked: false }, ...clean];
+          }
+        }
+      } catch (_) {}
+      return DEFAULT_CHANNELS.map(c => ({ ...c }));
+    }
+
+    function saveStoredChannels() {
+      try {
+        localStorage.setItem(CHANNELS_STORAGE_KEY, JSON.stringify(channels));
+      } catch (_) {}
+    }
+
+    function getActiveChannel() {
+      return channels.find(c => c.id === activeChannelId) || channels[0] || { id: 'general', name: 'général', locked: false };
+    }
+
+    function isAdminUser() {
+      return !!(me?.role === 'admin' || perms.can_approve_users || perms.can_manage_roles || perms.can_moderate);
+    }
+
+    function isChannelLockedForMe(ch) {
+      return !!(ch && ch.locked && !isAdminUser());
+    }
+
+    function encodeMessagePayload(channelId, text, imageUrl) {
+      const chPart = `${CHANNEL_MSG_PREFIX}${channelId || 'general'}::`;
+      const imgPart = imageUrl ? `${IMAGE_MSG_PREFIX}${imageUrl}\n` : '';
+      return `${chPart}${imgPart}${text || ''}`;
+    }
+
+    function decodeMessagePayload(rawContent) {
+      let rest = typeof rawContent === 'string' ? rawContent : '';
+      if (rest.startsWith('[ANNONCE]')) {
+        return { channelId: 'general', text: rest, imageUrl: '' };
+      }
+      let channelId = 'general';
+      if (rest.startsWith(CHANNEL_MSG_PREFIX)) {
+        const afterPrefix = rest.slice(CHANNEL_MSG_PREFIX.length);
+        const sepIdx = afterPrefix.indexOf('::');
+        if (sepIdx !== -1) {
+          channelId = afterPrefix.slice(0, sepIdx) || 'general';
+          rest = afterPrefix.slice(sepIdx + 2);
+        }
+      }
+      let imageUrl = '';
+      if (rest.startsWith(IMAGE_MSG_PREFIX)) {
+        const afterImg = rest.slice(IMAGE_MSG_PREFIX.length);
+        const nlIdx = afterImg.indexOf('\n');
+        if (nlIdx !== -1) {
+          imageUrl = afterImg.slice(0, nlIdx).trim();
+          rest = afterImg.slice(nlIdx + 1);
+        } else {
+          imageUrl = afterImg.trim();
+          rest = '';
+        }
+      }
+      return { channelId, text: rest, imageUrl };
+    }
+
+    function renderChannelsSidebar() {
+      const listEl = document.getElementById('channels-list');
+      const activeCh = getActiveChannel();
+      const titleEl = document.getElementById('active-channel-title');
+      if (titleEl) {
+        titleEl.innerHTML = `# ${esc(activeCh.name)} ${activeCh.locked ? '<span class="lock-pill">🔒 Verrouillé</span>' : ''}`;
+      }
+      if (!listEl) return;
+      listEl.innerHTML = channels.map(ch => {
+        const isAct = ch.id === activeCh.id;
+        return `
+          <div class="channel-row-item ${isAct ? 'active' : ''}" data-cid="${esc(ch.id)}">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"># ${esc(ch.name)}</span>
+            ${ch.locked ? '<span class="lock-pill">🔒</span>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-cid]').forEach(el => {
+        el.addEventListener('click', async () => {
+          if (me?.status !== 'approved' || me?.is_banned) return;
+          activeChannelId = el.dataset.cid;
+          renderChannelsSidebar();
+          updateChannelComposerState();
+          showView('chat');
+          await loadChat(true);
+        });
+      });
+    }
+
+    function updateChannelComposerState() {
+      const ch = getActiveChannel();
+      const lockedForMe = isChannelLockedForMe(ch);
+      const banner = document.getElementById('channel-lock-banner');
+      const inp = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('btn-send-chat');
+      const pickImgBtn = document.getElementById('btn-pick-chat-image');
+
+      if (banner) {
+        if (ch.locked) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = lockedForMe
+            ? `<span>🔒 Le salon <strong>#${esc(ch.name)}</strong> est verrouillé par un administrateur. Tu ne peux pas y envoyer de message.</span>`
+            : `<span>🔒 Le salon <strong>#${esc(ch.name)}</strong> est verrouillé pour les membres (tu peux poster en tant qu'admin).</span>`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (inp) {
+        inp.disabled = lockedForMe;
+        inp.placeholder = lockedForMe
+          ? `Salon #${ch.name} verrouillé...`
+          : `Envoyer un message dans # ${ch.name}...`;
+      }
+      if (sendBtn) sendBtn.disabled = lockedForMe;
+      if (pickImgBtn) pickImgBtn.disabled = lockedForMe;
+    }
+
+    function renderAdminChannelsTable() {
+      const tbody = document.getElementById('admin-channels-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = channels.map(ch => `
+        <tr>
+          <td><strong>#${esc(ch.name)}</strong></td>
+          <td>${ch.locked ? '<span class="tag pending">🔒 Verrouillé</span>' : '<span class="tag">Ouvert</span>'}</td>
+          <td class="row">
+            <button class="ghost sm ch-toggle-lock" data-cid="${esc(ch.id)}">${ch.locked ? 'Déverrouiller' : 'Verrouiller'}</button>
+            ${ch.id !== 'general' ? `<button class="danger sm ch-delete" data-cid="${esc(ch.id)}">Supprimer</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.ch-toggle-lock').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.dataset.cid;
+          channels = channels.map(c => c.id === cid ? { ...c, locked: !c.locked } : c);
+          saveStoredChannels();
+          renderChannelsSidebar();
+          updateChannelComposerState();
+          renderAdminChannelsTable();
+          const target = channels.find(c => c.id === cid);
+          setNotice(target?.locked ? `Salon #${target.name} verrouillé.` : `Salon #${target?.name || ''} déverrouillé.`);
+        });
+      });
+
+      tbody.querySelectorAll('.ch-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const cid = btn.dataset.cid;
+          if (cid === 'general') return;
+          channels = channels.filter(c => c.id !== cid);
+          saveStoredChannels();
+          if (activeChannelId === cid) activeChannelId = 'general';
+          renderChannelsSidebar();
+          updateChannelComposerState();
+          renderAdminChannelsTable();
+          setNotice('Salon supprimé.');
+          if (currentView === 'chat') await loadChat(true);
+        });
+      });
+    }
 
     function isUserOnline(userId) {
       if (!userId) return false;
@@ -1055,7 +1301,8 @@
       badge.textContent = total;
       badge.classList.toggle('hidden', total === 0);
 
-      document.title = total > 0 ? `(${total}) Forum — # général` : 'Forum — # général';
+      const activeCh = getActiveChannel();
+      document.title = total > 0 ? `(${total}) Forum — # ${activeCh.name}` : `Forum — # ${activeCh.name}`;
     }
 
     const canAdmin = () => !!(perms.can_approve_users || perms.can_manage_roles || perms.can_manage_banned_words || perms.can_view_logs || perms.can_moderate);
@@ -1084,7 +1331,6 @@
       ) || null;
     }
 
-    // Contacts visibles dans la liste DM : uniquement ceux acceptés ou demandés (en attente / accepté)
     function getAllowedDmContacts() {
       if (!session) return [];
       const activeIds = new Set();
@@ -1301,15 +1547,23 @@
       const feed = document.getElementById('chat-feed');
       if (!feed) return;
 
-      const merged = [...(data || [])];
+      const activeCh = getActiveChannel();
+      const rawMerged = [...(data || [])];
       if (window.__localAnnouncements && window.__localAnnouncements.length > 0) {
-        const existingBodies = new Set(merged.map(x => x.content));
+        const existingBodies = new Set(rawMerged.map(x => x.content));
         for (const loc of window.__localAnnouncements) {
-          if (!existingBodies.has(loc.content)) merged.push(loc);
+          if (!existingBodies.has(loc.content)) rawMerged.push(loc);
         }
       }
 
-      const nextSig = merged.map(m => `${m.id}:${m.content}:${m.profiles?.username || ''}:${m.profiles?.profile_color || ''}`).join('||');
+      const merged = rawMerged.filter(msg => {
+        const ann = parseAnnouncement(msg.content);
+        if (ann) return activeCh.id === 'general';
+        const decoded = decodeMessagePayload(msg.content);
+        return decoded.channelId === activeCh.id;
+      });
+
+      const nextSig = `${activeCh.id}::` + merged.map(m => `${m.id}:${m.content}:${m.profiles?.username || ''}:${m.profiles?.profile_color || ''}`).join('||');
       const isNearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 80;
 
       if (feed.dataset.lastChatSig === nextSig && !forceScroll) {
@@ -1318,7 +1572,7 @@
       feed.dataset.lastChatSig = nextSig;
 
       if (merged.length === 0) {
-        feed.innerHTML = '<div class="muted">Aucun message pour l’instant dans # général.</div>';
+        feed.innerHTML = `<div class="muted">Aucun message pour l’instant dans # ${esc(activeCh.name)}.</div>`;
         return;
       }
 
@@ -1334,9 +1588,11 @@
             </div>
           `;
         }
+        const decoded = decodeMessagePayload(msg.content);
         const p = msg.profiles || members.find(m => m.id === msg.author_id) || null;
         const col = /^#[0-9a-fA-F]{6}$/.test(p?.profile_color || '') ? p.profile_color : '#eceff4';
         const canDel = session && (session.user.id === msg.author_id || perms.can_moderate);
+        const safeImgSrc = /^https?:\/\//i.test(decoded.imageUrl) ? decoded.imageUrl : '';
         return `
           <div class="chat-line">
             <img class="avatar-img" src="${esc(p?.avatar_url || FALLBACK_AVATAR)}" alt="" style="cursor:pointer;" data-mid="${msg.author_id}" />
@@ -1346,7 +1602,8 @@
                 <span class="tag">${esc(p?.role || '')}</span>
                 <span class="muted">${timeStr}</span>
               </div>
-              <div style="margin-top:2px; white-space:pre-wrap; word-break:break-word;">${esc(msg.content)}</div>
+              ${decoded.text ? `<div style="margin-top:2px; white-space:pre-wrap; word-break:break-word;">${esc(decoded.text)}</div>` : ''}
+              ${safeImgSrc ? `<img class="chat-image-attachment" src="${esc(safeImgSrc)}" alt="Image jointe" data-img-url="${esc(safeImgSrc)}" />` : ''}
             </div>
             ${canDel ? `<button class="danger sm msg-actions del-chat-btn" data-id="${msg.id}">Suppr.</button>` : ''}
           </div>
@@ -1360,6 +1617,11 @@
 
       feed.querySelectorAll('[data-mid]').forEach(el => {
         el.addEventListener('click', () => openMemberModal(el.dataset.mid));
+      });
+      feed.querySelectorAll('[data-img-url]').forEach(imgEl => {
+        imgEl.addEventListener('click', () => {
+          window.open(imgEl.dataset.imgUrl, '_blank', 'noopener,noreferrer');
+        });
       });
       feed.querySelectorAll('.del-chat-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -1443,7 +1705,6 @@
 
       const rel = getDmRelation(selectedDmPeer.id);
 
-      // Cas 1 : Pas encore de demande -> envoyer une demande (avec message optionnel ou bouton direct)
       if (!rel) {
         banner.classList.remove('hidden');
         banner.innerHTML = `
@@ -1462,7 +1723,6 @@
         return;
       }
 
-      // Cas 2 : Demande en attente
       if (rel.status === 'pending') {
         if (rel.recipient_id === session.user.id) {
           banner.classList.remove('hidden');
@@ -1487,14 +1747,14 @@
             }
             setNotice('Demande de DM acceptée.');
             await loadDmRequests();
-      if (session) {
-        const { data: existingDms } = await supabase
-          .from('direct_messages')
-          .select('id')
-          .eq('recipient_id', session.user.id)
-          .limit(50);
-        window.__seenDmIds = new Set((existingDms || []).map(x => x.id));
-      }
+            if (session) {
+              const { data: existingDms } = await supabase
+                .from('direct_messages')
+                .select('id')
+                .eq('recipient_id', session.user.id)
+                .limit(50);
+              window.__seenDmIds = new Set((existingDms || []).map(x => x.id));
+            }
             await loadDmThread(true);
           });
 
@@ -1520,7 +1780,6 @@
         return;
       }
 
-      // Cas 3 : Demande refusée
       if (rel.status === 'rejected') {
         banner.classList.remove('hidden');
         if (rel.recipient_id === session.user.id) {
@@ -1544,7 +1803,6 @@
         return;
       }
 
-      // Cas 4 : Accepté -> discussion libre
       banner.classList.add('hidden');
       composerWrap.classList.remove('hidden');
       input.disabled = false;
@@ -1630,6 +1888,7 @@
 
     async function loadAdmin() {
       await loadMembers();
+      renderAdminChannelsTable();
 
       const pendingUsers = members.filter(u => u.status === 'pending');
       const pBadge = document.getElementById('admin-pending-badge');
@@ -1994,7 +2253,6 @@
           }
         });
 
-      // Synchronisation rapide et continue pour salon général, DM, demandes et membres
       window.__pollInterval = setInterval(() => {
         syncAllMessagesNow(false).catch(() => {});
       }, 1200);
@@ -2024,7 +2282,7 @@
         perms = {};
         cleanupSyncChannels();
         onlineUserIds = new Set();
-        window.location.href = 'index-v17.html';
+        window.location.href = 'index.html';
         return;
       }
 
@@ -2033,13 +2291,13 @@
 
       if (!roles || roles.length === 0) {
         document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) syncAllMessagesNow(true).catch(() => {});
-    });
-    window.addEventListener('focus', () => {
-      syncAllMessagesNow(true).catch(() => {});
-    });
+          if (!document.hidden) syncAllMessagesNow(true).catch(() => {});
+        });
+        window.addEventListener('focus', () => {
+          syncAllMessagesNow(true).catch(() => {});
+        });
 
-    await loadRoles();
+        await loadRoles();
       }
 
       const { data: prof } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
@@ -2051,6 +2309,8 @@
       perms = allowed ? rDef : {};
 
       document.getElementById('btn-toggle-admin').classList.toggle('hidden', !allowed || !canAdmin());
+      renderChannelsSidebar();
+      updateChannelComposerState();
 
       const blocked = document.getElementById('blocked-panel');
       if (!allowed) {
@@ -2283,12 +2543,58 @@
       await loadAdmin();
     });
 
+    function clearPendingChatImage() {
+      pendingChatImageFile = null;
+      const f = document.getElementById('chat-image-file');
+      if (f) f.value = '';
+      const bar = document.getElementById('chat-pending-image');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    document.getElementById('btn-pick-chat-image')?.addEventListener('click', () => {
+      const ch = getActiveChannel();
+      if (isChannelLockedForMe(ch)) return;
+      document.getElementById('chat-image-file')?.click();
+    });
+
+    document.getElementById('chat-image-file')?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        clearPendingChatImage();
+        return;
+      }
+      pendingChatImageFile = file;
+      const nameEl = document.getElementById('chat-pending-image-name');
+      const bar = document.getElementById('chat-pending-image');
+      if (nameEl) nameEl.textContent = `Image : ${file.name}`;
+      if (bar) bar.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-clear-chat-image')?.addEventListener('click', clearPendingChatImage);
+
     async function sendChatMessage() {
+      const ch = getActiveChannel();
+      if (isChannelLockedForMe(ch)) {
+        return setNotice('Ce salon est verrouillé pour les membres.', true);
+      }
       const inp = document.getElementById('chat-input');
       const content = inp.value.trim();
-      if (!content || !session) return;
+      if ((!content && !pendingChatImageFile) || !session) return;
+
+      let imageUrl = '';
+      try {
+        if (pendingChatImageFile) {
+          imageUrl = await uploadAsset(pendingChatImageFile, 'chat');
+        }
+      } catch (err) {
+        return setNotice('Upload image : ' + err.message, true);
+      }
+
+      const payload = encodeMessagePayload(ch.id, content, imageUrl);
       inp.value = '';
-      const { error } = await supabase.from('chat_messages').insert({ author_id: session.user.id, content });
+      clearPendingChatImage();
+
+      const { error } = await supabase.from('chat_messages').insert({ author_id: session.user.id, content: payload });
       if (error) return setNotice(error.message, true);
       await loadChat(true);
     }
@@ -2340,7 +2646,6 @@
 
       const rel = getDmRelation(selectedDmPeer.id);
 
-      // Si pas encore de demande, on crée la demande (avec message optionnel)
       if (!rel) {
         inp.value = '';
         await createDmRequest(selectedDmPeer.id, content);
@@ -2444,6 +2749,27 @@
       });
     });
 
+    document.getElementById('btn-create-channel')?.addEventListener('click', async () => {
+      const inp = document.getElementById('new-channel-name');
+      const rawName = (inp?.value || '').trim().replace(/^#+/, '').trim();
+      if (!rawName) return setNotice('Entre un nom de salon.', true);
+      const slug = rawName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9-_]+/g, '-')
+        .replace(/^-+|-+$/g, '') || ('salon-' + Date.now());
+      if (channels.some(c => c.id === slug || c.name.toLowerCase() === rawName.toLowerCase())) {
+        return setNotice('Ce salon existe déjà.', true);
+      }
+      channels.push({ id: slug, name: rawName, locked: false });
+      saveStoredChannels();
+      if (inp) inp.value = '';
+      renderChannelsSidebar();
+      renderAdminChannelsTable();
+      setNotice(`Salon #${rawName} créé.`);
+    });
+
     document.getElementById('btn-add-role').addEventListener('click', async () => {
       const name = document.getElementById('role-name').value.trim().toLowerCase();
       if (!name) return;
@@ -2470,6 +2796,7 @@
       await loadAdmin();
     });
 
+    renderChannelsSidebar();
     wireAllButtonsForOldTablets();
     await loadRoles();
     await refreshSession();
