@@ -93,7 +93,7 @@
     const SUPABASE_URL = 'https://sdgkdiybppvsclgakdem.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP';
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const FORUM_PAGE = 'forum-v17.html';
+    const FORUM_PAGE = 'forums.html';
 
     const setNotice = (msg, isErr = false) => {
       const el = document.getElementById('guest-notice');
@@ -189,8 +189,23 @@
       window.location.href = FORUM_PAGE;
     }
 
+    let autoLoginTimer = null;
+    let countdownInterval = null;
+
+    function clearAutoLoginTimers() {
+      if (autoLoginTimer) {
+        clearTimeout(autoLoginTimer);
+        autoLoginTimer = null;
+      }
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    }
+
     let isSigningUp = false;
     async function handleSignupSubmit() {
+      clearAutoLoginTimers();
       if (isSigningUp) return;
       const btn = document.getElementById('btn-signup');
       const username = normalizeUsername(document.getElementById('auth-username').value);
@@ -236,6 +251,7 @@
     let isLoggingIn = false;
     let lastLoginAttemptAt = 0;
     async function handleLoginSubmit() {
+      clearAutoLoginTimers();
       const now = Date.now();
       if (isLoggingIn || now - lastLoginAttemptAt < 120) return;
       lastLoginAttemptAt = now;
@@ -281,21 +297,30 @@
       }
     }
 
-    document.getElementById('auth-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      handleLoginSubmit();
-    });
-    let autoLoginTimer = null;
     function scheduleAutoLoginIfReady() {
-      if (autoLoginTimer) {
-        clearTimeout(autoLoginTimer);
-        autoLoginTimer = null;
-      }
+      clearAutoLoginTimers();
       const u = normalizeUsername(document.getElementById('auth-username')?.value || '');
       const p = document.getElementById('auth-password')?.value || '';
-      if (!u || !p) return;
+      if (!u || !p) {
+        setNotice('');
+        return;
+      }
+
+      let secondsLeft = 3;
+      setNotice(`Connexion automatique dans ${secondsLeft}s...`);
+
+      countdownInterval = setInterval(() => {
+        secondsLeft -= 1;
+        if (secondsLeft > 0) {
+          setNotice(`Connexion automatique dans ${secondsLeft}s...`);
+        } else {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+      }, 1000);
+
       autoLoginTimer = setTimeout(() => {
-        autoLoginTimer = null;
+        clearAutoLoginTimers();
         const curU = normalizeUsername(document.getElementById('auth-username')?.value || '');
         const curP = document.getElementById('auth-password')?.value || '';
         if (curU && curP && !isLoggingIn && !isSigningUp) {
@@ -304,12 +329,14 @@
       }, 3000);
     }
 
+    document.getElementById('auth-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleLoginSubmit();
+    });
+
     for (const fieldId of ['auth-username', 'auth-password']) {
       document.getElementById(fieldId)?.addEventListener('input', scheduleAutoLoginIfReady);
       document.getElementById(fieldId)?.addEventListener('change', scheduleAutoLoginIfReady);
-    }
-
-    for (const fieldId of ['auth-username', 'auth-password']) {
       document.getElementById(fieldId)?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.keyCode === 13) {
           e.preventDefault();
@@ -317,6 +344,7 @@
         }
       });
     }
+
     bindUniversalTap(document.getElementById('btn-login'), () => handleLoginSubmit());
     bindUniversalTap(document.getElementById('btn-signup'), () => handleSignupSubmit());
 
