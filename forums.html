@@ -539,6 +539,75 @@
     .notice.err { color: #f85149; }
     .unread-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f85149; flex-shrink: 0; margin-left: 6px; box-shadow: 0 0 0 2px rgba(248, 81, 73, 0.25); }
     .channel-row-item.has-unread-ch span:first-child { font-weight: 700; color: #fff; }
+  
+    /* ===== AMÉLIORATIONS DESIGN & ACCESSIBILITÉ (ajout uniquement) ===== */
+    html { -webkit-text-size-adjust: 100%; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #3a4150; border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    button { min-height: 34px; transition: background .12s, transform .08s; }
+    button.sm { min-height: 30px; }
+    input[type="text"], input[type="number"], textarea, select { min-height: 34px; }
+    .topbar { box-shadow: 0 1px 0 rgba(255,255,255,0.03), 0 4px 12px rgba(0,0,0,0.25); }
+    .box { box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+    .chat-line { border-radius: 8px; padding: 8px 12px; }
+    .chat-line + .chat-line { margin-top: 2px; }
+    .chat-input-box { border-radius: 10px; padding: 6px 8px; }
+    .channel-row-item { border-radius: 8px; }
+    .member-row { border-radius: 8px; }
+    .modal-card { max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .view-panel { -webkit-overflow-scrolling: touch; }
+    /* boutons d'actions dans les tableaux admin : ne plus écraser les cellules */
+    td.row { display: table-cell; }
+    td.row > button, td.row > select, td.row > input { margin: 2px 4px 2px 0; vertical-align: middle; }
+    table { min-width: 520px; }
+    .mobile-drawer-backdrop, .modal-backdrop { -webkit-tap-highlight-color: transparent; }
+
+    @media (pointer: coarse) {
+      button { min-height: 40px; }
+      button.sm { min-height: 38px; padding: 6px 12px; }
+      input, textarea, select { font-size: 16px; }
+      .member-row { padding: 9px 10px; }
+      .channel-row-item { padding: 10px 12px; }
+    }
+
+    @media (max-width: 900px) {
+      .app-shell { display: flex; flex-direction: column; }
+      .topbar { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; padding: 6px 10px; height: auto; }
+      .topbar-left { flex-wrap: nowrap; gap: 8px; }
+      #active-channel-title { white-space: nowrap; font-size: 15px; }
+      .topbar-left .notice { flex: 1; min-width: 0; }
+      .topbar-right { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+      .topbar-right > button { flex: 0 0 auto; white-space: nowrap; }
+      .mobile-subbar { padding: 5px 10px; }
+      .main-body { display: flex !important; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+      /* les salons redeviennent accessibles : bandeau horizontal */
+      .left-col { display: flex !important; flex-direction: row; align-items: center; justify-content: flex-start;
+        padding: 6px 10px; border-right: none; border-bottom: 1px solid var(--border);
+        overflow-x: auto; overflow-y: hidden; flex-shrink: 0; gap: 8px; -webkit-overflow-scrolling: touch; }
+      .left-col > div:first-child { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .left-col .section-label, .left-col .muted { display: none; }
+      #channels-list { display: flex; flex-wrap: nowrap; gap: 6px; }
+      .channel-row-item { flex: 0 0 auto; margin: 0; border: 1px solid var(--border); border-radius: 999px; white-space: nowrap; }
+      .me-mini { display: none; }
+      .center-col { flex: 1; min-height: 0; }
+      .chat-line { gap: 10px; padding: 6px 8px; }
+      .avatar-img { width: 30px; height: 30px; }
+      .modal-backdrop { align-items: flex-start; overflow-y: auto; padding: 8px; }
+      .modal-card { max-height: none; }
+      .view-panel { padding: 10px; }
+      .box { margin-bottom: 10px; }
+      .dm-layout > div:first-child { max-height: 130px; }
+    }
+
+    /* écrans larges mais très bas (ex: télécommande en paysage) */
+    @media (max-height: 520px) {
+      .topbar { padding: 4px 10px; gap: 4px; }
+      .mobile-subbar { padding: 3px 10px; }
+      .left-col { padding: 4px 10px; }
+      .chat-input-bar { padding: 6px 10px 8px; }
+      .chat-feed { padding: 8px 10px !important; }
+    }
   </style>
 </head>
 <body>
@@ -1725,7 +1794,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     bindUniversalTap(el, staticMap[id]);
             });
             document.querySelectorAll('button').forEach(function (btn) {
-                if (btn.dataset.tapBound !== '1') {
+                if (btn.dataset.tapBound !== '1' && btn.id && staticMap[btn.id]) {
                     bindUniversalTap(btn, function (ev) {
                         if (btn.id && staticMap[btn.id])
                             return staticMap[btn.id](ev);
