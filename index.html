@@ -212,6 +212,7 @@
       const password = document.getElementById('auth-password').value;
       if (!username || !password) return setNotice('Remplis le pseudo et le mot de passe.', true);
       if (username.length < 2) return setNotice('Le pseudo doit contenir au moins 2 caractères.', true);
+      if (password.length < 6) return setNotice('Le mot de passe doit contenir au moins 6 caractères.', true);
 
       isSigningUp = true;
       if (btn) {
@@ -231,7 +232,23 @@
           password,
           options: { data: { username } }
         });
-        if (error) return setNotice(error.message, true);
+        if (error) {
+          const low = (error.message || '').toLowerCase();
+          if (low.includes('already registered') || low.includes('already been registered')) {
+            return setNotice('Ce pseudo est déjà utilisé. Choisis-en un autre.', true);
+          }
+          if (low.includes('password')) {
+            return setNotice('Mot de passe invalide (6 caractères minimum).', true);
+          }
+          return setNotice(error.message, true);
+        }
+        // si la confirmation e-mail est active, signUp ne renvoie pas de session : on tente la connexion
+        if (!data?.session) {
+          const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+          if (loginErr || !loginData?.session) {
+            return setNotice('Compte créé, mais connexion impossible. Dans Supabase, désactive « Confirm email » puis clique sur Se connecter.', true);
+          }
+        }
         if (data?.user?.id) {
           await supabase.from('profiles').update({ username }).eq('id', data.user.id);
         }
@@ -355,7 +372,3 @@
   </script>
 </body>
 </html>
-
-
-</html>
-```[cite: 2]
