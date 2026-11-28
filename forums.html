@@ -537,6 +537,8 @@
     th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
     .notice { color: #79c0ff; font-size: 12px; min-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .notice.err { color: #f85149; }
+    .unread-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f85149; flex-shrink: 0; margin-left: 6px; box-shadow: 0 0 0 2px rgba(248, 81, 73, 0.25); }
+    .channel-row-item.has-unread-ch span:first-child { font-weight: 700; color: #fff; }
   </style>
 </head>
 <body>
@@ -685,6 +687,7 @@
                 <div id="dm-peer-header" style="font-weight:600; padding-bottom:8px; border-bottom:1px solid var(--border); margin-bottom:10px;">
                   Sélectionne un contact
                 </div>
+                <div style="margin-bottom:8px;"><button type="button" id="btn-dm-block-toggle" class="danger sm hidden">Bloquer ce membre</button></div>
                 <div id="dm-request-banner" class="dm-request-banner hidden"></div>
                 <div id="dm-thread" class="dm-thread"></div>
                 <div id="dm-composer-wrap" class="dm-composer-wrap hidden">
@@ -751,6 +754,7 @@
               <div class="row" style="margin-bottom:12px;">
                 <input type="text" id="new-channel-name" placeholder="Nom du salon (ex: annonces)" />
                 <button id="btn-create-channel" class="sm">Créer le salon</button>
+                <button id="btn-clear-all-messages" class="danger sm">Supprimer tous les messages</button>
               </div>
               <div style="overflow-x:auto;">
                 <table>
@@ -832,6 +836,7 @@
 
         <div class="row" style="margin-top:14px;">
           <button id="modal-dm-btn" class="sm"></button>
+          <button id="modal-block-btn" class="ghost sm hidden"></button>
           <button id="modal-ban-btn" class="danger sm hidden">Bannir</button>
           <button id="modal-unban-btn" class="ok sm hidden">Débannir</button>
         </div>
@@ -880,6 +885,212 @@
     let onlineUserIds = new Set();
     let toastPeerId = null;
 
+    // ===== Point "nouveau message" par salon =====
+    let unreadChannels = {};
+    let chatSeenIds = null;
+
+    function registerChatRows(rows) {
+      if (!session || !chatSeenIds || !Array.isArray(rows)) return;
+      let changed = false;
+      const sorted = [...rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      for (const m of sorted) {
+        if (m == null || m.id == null || chatSeenIds.has(m.id)) continue;
+        chatSeenIds.add(m.id);
+        if (m.author_id === session.user.id) continue;
+        if (typeof m.content !== 'string' || m.content.startsWith('[ANNONCE]')) continue;
+        const cid = decodeMessagePayload(m.content).channelId;
+        const viewing = currentView === 'chat' && activeChannelId === cid && !document.hidden;
+        if (viewing) continue;
+        if (!unreadChannels[cid]) { unreadChannels[cid] = true; changed = true; }
+      }
+      if (changed) renderChannelsSidebar();
+    }
+
+    async function pollNewChatMessages() {
+      if (!session) return;
+      if (currentView === 'chat' && !document.hidden && unreadChannels[activeChannelId]) {
+        delete unreadChannels[activeChannelId];
+        renderChannelsSidebar();
+      }
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('id, content, author_id, created_at')
+        .order('created_at', { ascending: false })
+        .limit(40);
+      if (error || !data) return;
+      if (!chatSeenIds) {
+        chatSeenIds = new Set(data.map(m => m.id));
+        return;
+      }
+      registerChatRows(data);
+    }
+
+    // ===== Cooldown par salon =====
+    let lastSentByChannel = {};
+
+    function localCooldownRemaining(ch) {
+      const cd = Number(ch?.cooldown_seconds) || 0;
+      if (cd <= 0 || isAdminUser()) return 0;
+      const last = lastSentByChannel[ch.id] || 0;
+      return Math.max(0, Math.ceil((last + cd * 1000 - Date.now()) / 1000));
+    }
+
+    function ensureCooldownTicker() {
+      if (window.__cdTicker) return;
+      window.__cdTicker = setInterval(() => {
+        const btn = document.getElementById('btn-send-chat');
+        if (!btn) return;
+        const rem = localCooldownRemaining(getActiveChannel());
+        if (rem > 0) {
+          btn.textContent = `Envoyer (${rem}s)`;
+          btn.disabled = true;
+        } else {
+          clearInterval(window.__cdTicker);
+          window.__cdTicker = null;
+          btn.textContent = 'Envoyer';
+          updateChannelComposerState();
+        }
+      }, 500);
+    }
+
+    function escLike(str) {
+      return String(str).replace(/[\\%_]/g, (c) => '\\' + c);
+    }
+
+    async function getCooldownRemaining(ch) {
+      const cd = Number(ch?.cooldown_seconds) || 0;
+      if (cd <= 0 || isAdminUser() || !session) return 0;
+      let last = lastSentByChannel[ch.id] || 0;
+      try {
+        const pattern = escLike(`${CHANNEL_MSG_PREFIX}${ch.id}::`) + '%';
+        const { data } = await supabase
+          .from('chat_messages')
+          .select('created_at')
+          .eq('author_id', session.user.id)
+          .like('content', pattern)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (data && data[0]) last = Math.max(last, new Date(data[0].created_at).getTime());
+      } catch (_) {}
+      lastSentByChannel[ch.id] = last;
+      return Math.max(0, Math.ceil((last + cd * 1000 - Date.now()) / 1000));
+    }
+
+    // ===== Mots bloqués =====
+    let bannedWords = [];
+    const normText = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    async function loadBannedWords() {
+      const { data, error } = await supabase.from('banned_words').select('word');
+      if (error || !data) return;
+      bannedWords = data.map(w => String(w.word || '').toLowerCase().trim()).filter(Boolean);
+    }
+
+    function findBannedWord(text) {
+      if (!text || isAdminUser()) return null;
+      const t = normText(text);
+      for (const w of bannedWords) {
+        const nw = normText(w).trim();
+        if (!nw) continue;
+        const safe = nw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        try {
+          if (new RegExp('(^|[^\\p{L}\\p{N}])' + safe + '($|[^\\p{L}\\p{N}])', 'u').test(t)) return w;
+        } catch (_) {
+          if (t.includes(nw)) return w;
+        }
+      }
+      return null;
+    }
+
+    // ===== Blocage en privé =====
+    let dmBlocks = [];
+    let lastBlocksSig = '';
+
+    function isBlockedByMe(peerId) {
+      return !!session && dmBlocks.some(b => b.blocker_id === session.user.id && b.blocked_id === peerId);
+    }
+    function hasBlockedMe(peerId) {
+      return !!session && dmBlocks.some(b => b.blocked_id === session.user.id && b.blocker_id === peerId);
+    }
+
+    async function loadDmBlocks(force = false) {
+      if (!session) return;
+      const t = Date.now();
+      if (!force && window.__lastBlocksLoad && t - window.__lastBlocksLoad < 3000) return;
+      window.__lastBlocksLoad = t;
+      const { data, error } = await supabase
+        .from('dm_blocks')
+        .select('*')
+        .or(`blocker_id.eq.${session.user.id},blocked_id.eq.${session.user.id}`);
+      if (error) return; // table absente : on ignore sans bloquer le forum
+      const sig = (data || []).map(b => `${b.blocker_id}>${b.blocked_id}`).sort().join('|');
+      dmBlocks = data || [];
+      if (sig === lastBlocksSig) return;
+      lastBlocksSig = sig;
+      updateNotifBadges();
+      renderDmList();
+      renderDmRequestBanner();
+    }
+
+    function updateDmBlockBar() {
+      const b = document.getElementById('btn-dm-block-toggle');
+      if (!b) return;
+      if (!selectedDmPeer || !session) { b.classList.add('hidden'); return; }
+      b.classList.remove('hidden');
+      b.textContent = isBlockedByMe(selectedDmPeer.id) ? 'Débloquer ce membre' : 'Bloquer ce membre';
+    }
+
+    async function toggleBlockMember(peerId, peerName) {
+      if (!session || !peerId || peerId === session.user.id) return;
+      if (isBlockedByMe(peerId)) {
+        const { error } = await supabase.from('dm_blocks').delete().eq('blocker_id', session.user.id).eq('blocked_id', peerId);
+        if (error) return setNotice(error.message, true);
+        setNotice(`${peerName} débloqué.`);
+      } else {
+        if (!confirm(`Bloquer ${peerName} en message privé ? Il ne pourra plus t'écrire.`)) return;
+        const { error } = await supabase.from('dm_blocks').insert({ blocker_id: session.user.id, blocked_id: peerId });
+        if (error) return setNotice(error.message + ' (as-tu lancé supabase_ajouts.sql ?)', true);
+        setNotice(`${peerName} bloqué en privé.`);
+      }
+      await loadDmBlocks(true);
+      updateDmBlockBar();
+      const modalOpen = !document.getElementById('member-modal').classList.contains('hidden');
+      if (modalOpen && inspectedMember && inspectedMember.id === peerId) await openMemberModal(peerId);
+    }
+
+    // ===== Suppression de messages =====
+    async function clearChannelMessages(ch) {
+      if (!ch) return;
+      if (!confirm(`Supprimer TOUS les messages du salon #${ch.name} ? Cette action est définitive.`)) return;
+      const pref = escLike(`${CHANNEL_MSG_PREFIX}${ch.id}::`) + '%';
+      const { data: d1, error: e1 } = await supabase.from('chat_messages').delete().like('content', pref).select('id');
+      if (e1) return setNotice(e1.message, true);
+      let total = (d1 || []).length;
+      if (ch.id === 'general') {
+        const { data: d2, error: e2 } = await supabase
+          .from('chat_messages')
+          .delete()
+          .not('content', 'like', escLike(CHANNEL_MSG_PREFIX) + '%')
+          .select('id');
+        if (e2) return setNotice(e2.message, true);
+        total += (d2 || []).length;
+        window.__localAnnouncements = [];
+      }
+      setNotice(`${total} message(s) supprimé(s) dans #${ch.name}.` + (total === 0 ? ' (si des messages restent, vérifie la politique RLS DELETE sur chat_messages)' : ''));
+      await loadChat(true);
+    }
+
+    async function clearAllMessages() {
+      if (!isAdminUser()) return;
+      if (!confirm('Supprimer TOUS les messages de TOUS les salons ? Cette action est définitive.')) return;
+      const { data, error } = await supabase.from('chat_messages').delete().not('id', 'is', null).select('id');
+      if (error) return setNotice(error.message, true);
+      window.__localAnnouncements = [];
+      const n = (data || []).length;
+      setNotice(`${n} message(s) supprimé(s).` + (n === 0 ? ' (si des messages restent, vérifie la politique RLS DELETE sur chat_messages)' : ''));
+      await loadChat(true);
+    }
+
     let lastChannelsSig = '';
     async function loadChannels() {
       let { data, error } = await supabase
@@ -904,7 +1115,7 @@
         next.unshift({ id: 'general', name: 'général', locked: false });
       }
 
-      const sig = next.map(c => `${c.id}:${c.name}:${c.locked ? 1 : 0}`).join('|');
+      const sig = next.map(c => `${c.id}:${c.name}:${c.locked ? 1 : 0}:${Number(c.cooldown_seconds) || 0}`).join('|');
       const prevActiveId = activeChannelId;
       channels = next;
       if (!channels.some(c => c.id === activeChannelId)) {
@@ -983,9 +1194,10 @@
       listEl.innerHTML = channels.map(ch => {
         const isAct = ch.id === activeCh.id;
         return `
-          <div class="channel-row-item ${isAct ? 'active' : ''}" data-cid="${esc(ch.id)}">
+          <div class="channel-row-item ${isAct ? 'active' : ''} ${(!isAct && unreadChannels[ch.id]) ? 'has-unread-ch' : ''}" data-cid="${esc(ch.id)}">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"># ${esc(ch.name)}</span>
             ${ch.locked ? '<span class="lock-pill">🔒</span>' : ''}
+            ${(!isAct && unreadChannels[ch.id]) ? '<span class="unread-dot" title="Nouveau message"></span>' : ''}
           </div>
         `;
       }).join('');
@@ -994,6 +1206,7 @@
         el.addEventListener('click', async () => {
           if (me?.status !== 'approved' || me?.is_banned) return;
           activeChannelId = el.dataset.cid;
+          delete unreadChannels[activeChannelId];
           renderChannelsSidebar();
           updateChannelComposerState();
           showView('chat');
@@ -1016,6 +1229,9 @@
           banner.innerHTML = lockedForMe
             ? `<span>🔒 Le salon <strong>#${esc(ch.name)}</strong> est verrouillé par un administrateur. Tu ne peux pas y envoyer de message.</span>`
             : `<span>🔒 Le salon <strong>#${esc(ch.name)}</strong> est verrouillé pour les membres (tu peux poster en tant qu'admin).</span>`;
+        } else if ((Number(ch.cooldown_seconds) || 0) > 0 && !isAdminUser()) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `<span>⏱ Cooldown : ${Number(ch.cooldown_seconds)}s entre chaque message dans <strong>#${esc(ch.name)}</strong>.</span>`;
         } else {
           banner.classList.add('hidden');
         }
@@ -1027,7 +1243,9 @@
           ? `Salon #${ch.name} verrouillé...`
           : `Envoyer un message dans # ${ch.name}...`;
       }
-      if (sendBtn) sendBtn.disabled = lockedForMe;
+      const cdLeft = localCooldownRemaining(ch);
+      if (sendBtn) sendBtn.disabled = lockedForMe || cdLeft > 0;
+      if (cdLeft > 0) ensureCooldownTicker();
       if (pickImgBtn) pickImgBtn.disabled = lockedForMe;
     }
 
@@ -1037,9 +1255,12 @@
       tbody.innerHTML = channels.map(ch => `
         <tr>
           <td><strong>#${esc(ch.name)}</strong></td>
-          <td>${ch.locked ? '<span class="tag pending">🔒 Verrouillé</span>' : '<span class="tag">Ouvert</span>'}</td>
+          <td>${ch.locked ? '<span class="tag pending">🔒 Verrouillé</span>' : '<span class="tag">Ouvert</span>'}${(Number(ch.cooldown_seconds) || 0) > 0 ? `<span class="tag">⏱ ${Number(ch.cooldown_seconds)}s</span>` : ''}</td>
           <td class="row">
             <button class="ghost sm ch-toggle-lock" data-cid="${esc(ch.id)}">${ch.locked ? 'Déverrouiller' : 'Verrouiller'}</button>
+            <input type="number" min="0" max="3600" class="ch-cd-input" value="${Number(ch.cooldown_seconds) || 0}" title="Cooldown en secondes (0 = aucun)" style="width:70px;" />
+            <button class="ghost sm ch-cd-save" data-cid="${esc(ch.id)}">Cooldown (s)</button>
+            <button class="ghost sm ch-clear" data-cid="${esc(ch.id)}">Vider</button>
             ${ch.id !== 'general' ? `<button class="danger sm ch-delete" data-cid="${esc(ch.id)}">Supprimer</button>` : ''}
           </td>
         </tr>
@@ -1088,6 +1309,42 @@
           await loadChannels();
           setNotice('Salon supprimé.');
           if (currentView === 'chat') await loadChat(true);
+        });
+      });
+
+      tbody.querySelectorAll('.ch-clear').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await clearChannelMessages(channels.find(c => c.id === btn.dataset.cid));
+        });
+      });
+
+      tbody.querySelectorAll('.ch-cd-save').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const cid = btn.dataset.cid;
+          const target = channels.find(c => c.id === cid);
+          if (!target) return;
+          const inp = btn.closest('tr')?.querySelector('.ch-cd-input');
+          let val = parseInt(inp?.value, 10);
+          if (!Number.isFinite(val) || val < 0) val = 0;
+          if (val > 3600) val = 3600;
+          const { data: upd, error } = await supabase
+            .from('channels')
+            .update({ cooldown_seconds: val })
+            .eq('id', cid)
+            .select();
+          if (error) {
+            return setNotice(/cooldown_seconds/i.test(error.message)
+              ? 'Colonne cooldown_seconds absente : lance supabase_ajouts.sql dans Supabase.'
+              : error.message, true);
+          }
+          if (!upd || upd.length === 0) {
+            const { error: insErr } = await supabase
+              .from('channels')
+              .insert({ id: cid, name: target.name, locked: !!target.locked, cooldown_seconds: val });
+            if (insErr) return setNotice('Impossible de modifier le cooldown : ' + insErr.message, true);
+          }
+          await loadChannels();
+          setNotice(val > 0 ? `Cooldown de ${val}s sur #${target.name}.` : `Cooldown retiré sur #${target.name}.`);
         });
       });
     }
@@ -1282,7 +1539,7 @@
     }
 
     function updateNotifBadges() {
-      const incomingPending = dmRequests.filter(r => session && r.recipient_id === session.user.id && r.status === 'pending').length;
+      const incomingPending = dmRequests.filter(r => session && r.recipient_id === session.user.id && r.status === 'pending' && !isBlockedByMe(r.requester_id)).length;
       const unreadMsgs = Object.values(unreadByPeer).reduce((a, b) => a + b, 0);
       const total = incomingPending + unreadMsgs;
 
@@ -1461,6 +1718,10 @@
         else if (rel?.status === 'pending' && rel.recipient_id === session.user.id) dmBtn.textContent = 'Voir la demande';
         else dmBtn.textContent = 'Demander en DM';
       }
+
+      const blkBtn = document.getElementById('modal-block-btn');
+      blkBtn.classList.toggle('hidden', !!isSelf);
+      if (!isSelf) blkBtn.textContent = isBlockedByMe(m.id) ? 'Débloquer (DM)' : 'Bloquer (DM)';
 
       const canBan = !isSelf && !!(perms.can_approve_users || perms.can_manage_roles);
       document.getElementById('modal-ban-btn').classList.toggle('hidden', !canBan || !!m.is_banned);
@@ -1641,7 +1902,7 @@
     function renderDmList() {
       const contacts = getAllowedDmContacts();
 
-      const incoming = dmRequests.filter(r => session && r.recipient_id === session.user.id && r.status === 'pending');
+      const incoming = dmRequests.filter(r => session && r.recipient_id === session.user.id && r.status === 'pending' && !isBlockedByMe(r.requester_id));
       const reqSection = document.getElementById('dm-requests-section');
       if (incoming.length > 0) {
         reqSection.classList.remove('hidden');
@@ -1699,9 +1960,23 @@
       const composerWrap = document.getElementById('dm-composer-wrap');
       const input = document.getElementById('dm-input');
       const btn = document.getElementById('btn-send-dm');
+      updateDmBlockBar();
 
       if (!selectedDmPeer || !session) {
         banner.classList.add('hidden');
+        composerWrap.classList.add('hidden');
+        return;
+      }
+
+      if (isBlockedByMe(selectedDmPeer.id)) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `<span>Tu as bloqué <strong>${esc(selectedDmPeer.username)}</strong> : il ne peut plus t’écrire en privé.</span>`;
+        composerWrap.classList.add('hidden');
+        return;
+      }
+      if (hasBlockedMe(selectedDmPeer.id)) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `<span>Tu ne peux pas envoyer de message privé à <strong>${esc(selectedDmPeer.username)}</strong>.</span>`;
         composerWrap.classList.add('hidden');
         return;
       }
@@ -1816,6 +2091,10 @@
 
     async function createDmRequest(peerId, firstMessage = '') {
       if (!session || !peerId) return;
+      if (isBlockedByMe(peerId) || hasBlockedMe(peerId)) {
+        setNotice('Message privé impossible avec ce membre (blocage).', true);
+        return null;
+      }
       const existing = getDmRelation(peerId);
       if (existing) return existing;
 
@@ -2022,6 +2301,7 @@
 
       if (perms.can_manage_banned_words) {
         const { data: words } = await supabase.from('banned_words').select('*').order('word');
+        if (words) bannedWords = words.map(w => String(w.word || '').toLowerCase().trim()).filter(Boolean);
         document.getElementById('banned-words-list').innerHTML = (words || []).map(w => `
           <span class="tag">${esc(w.word)} <a href="#" class="del-w" data-wid="${w.id}" style="color:#f85149; text-decoration:none; margin-left:4px;">×</a></span>
         `).join('') || '<span class="muted">Aucun mot banni.</span>';
@@ -2146,6 +2426,13 @@
         await loadChannels();
         if (!me || me.status !== 'approved' || me.is_banned) return;
 
+        await pollNewChatMessages();
+        await loadDmBlocks();
+        if (Date.now() - (window.__lastBwLoad || 0) > 15000) {
+          window.__lastBwLoad = Date.now();
+          await loadBannedWords();
+        }
+
         if (currentView === 'chat') {
           await loadChat(forceScroll);
         }
@@ -2179,6 +2466,7 @@
             for (const m of [...incomingDms].reverse()) {
               if (!window.__seenDmIds.has(m.id)) {
                 window.__seenDmIds.add(m.id);
+                if (isBlockedByMe(m.sender_id)) continue;
                 const isViewingThisThread = currentView === 'dm' && selectedDmPeer?.id === m.sender_id && !document.hidden;
                 const sender = members.find(x => x.id === m.sender_id);
                 if (!isViewingThisThread) {
@@ -2208,7 +2496,8 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, async () => {
           await loadChannels();
         })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, async () => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, async (payload) => {
+          if (payload?.eventType === 'INSERT' && payload.new) registerChatRows([payload.new]);
           if (me?.status === 'approved' && !me?.is_banned) await loadChat(true);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async (payload) => {
@@ -2235,7 +2524,7 @@
 
           await loadDmRequests();
 
-          if (payload.eventType === 'INSERT' && req.recipient_id === session.user.id) {
+          if (payload.eventType === 'INSERT' && req.recipient_id === session.user.id && !isBlockedByMe(req.requester_id)) {
             const sender = members.find(m => m.id === req.requester_id);
             showDmToast(sender?.username || 'Un membre', 'T’a envoyé une demande de DM.', req.requester_id);
           } else if (payload.eventType === 'UPDATE' && req.requester_id === session.user.id && req.status === 'accepted') {
@@ -2257,6 +2546,7 @@
             if (!window.__seenDmIds) window.__seenDmIds = new Set();
             if (!window.__seenDmIds.has(m.id)) {
               window.__seenDmIds.add(m.id);
+              if (isBlockedByMe(m.sender_id)) return;
               const isViewingThisThread = currentView === 'dm' && selectedDmPeer?.id === m.sender_id && !document.hidden;
               const sender = members.find(x => x.id === m.sender_id);
               if (!isViewingThisThread) {
@@ -2359,6 +2649,8 @@
       blocked.classList.add('hidden');
       await loadMembers();
       await loadDmRequests();
+      await loadDmBlocks(true);
+      await loadBannedWords();
       const anyPanelVisible = ['chat-panel', 'profile-panel', 'dm-panel', 'admin-panel']
         .some(id => !document.getElementById(id).classList.contains('hidden'));
       if (!keepView || !anyPanelVisible) {
@@ -2490,6 +2782,15 @@
       const content = inp.value.trim();
       if ((!content && !pendingChatImageFile) || !session) return;
 
+      if (content && findBannedWord(content)) {
+        return setNotice('Message bloqué : il contient un mot interdit.', true);
+      }
+      const cdLeft = await getCooldownRemaining(ch);
+      if (cdLeft > 0) {
+        updateChannelComposerState();
+        return setNotice(`Cooldown actif : attends encore ${cdLeft}s.`, true);
+      }
+
       let imageUrl = '';
       try {
         if (pendingChatImageFile) {
@@ -2504,7 +2805,12 @@
       clearPendingChatImage();
 
       const { error } = await supabase.from('chat_messages').insert({ author_id: session.user.id, content: payload });
-      if (error) return setNotice(error.message, true);
+      if (error) {
+        if (/cooldown/i.test(error.message)) return setNotice('Cooldown actif sur ce salon : attends un peu.', true);
+        return setNotice(error.message, true);
+      }
+      lastSentByChannel[ch.id] = Date.now();
+      updateChannelComposerState();
       await loadChat(true);
     }
 
@@ -2558,6 +2864,9 @@
       const inp = document.getElementById('dm-input');
       const content = inp.value.trim();
       if (!selectedDmPeer || !session) return;
+      if (isBlockedByMe(selectedDmPeer.id)) return setNotice('Tu as bloqué ce membre : débloque-le pour lui écrire.', true);
+      if (hasBlockedMe(selectedDmPeer.id)) return setNotice('Tu ne peux pas envoyer de message à ce membre.', true);
+      if (content && findBannedWord(content)) return setNotice('Message bloqué : il contient un mot interdit.', true);
 
       const rel = getDmRelation(selectedDmPeer.id);
 
@@ -2684,6 +2993,17 @@
       setNotice(`Salon #${rawName} créé.`);
     });
 
+    document.getElementById('btn-clear-all-messages')?.addEventListener('click', clearAllMessages);
+
+    document.getElementById('btn-dm-block-toggle')?.addEventListener('click', async () => {
+      if (!selectedDmPeer) return;
+      await toggleBlockMember(selectedDmPeer.id, selectedDmPeer.username);
+    });
+    document.getElementById('modal-block-btn')?.addEventListener('click', async () => {
+      if (!inspectedMember) return;
+      await toggleBlockMember(inspectedMember.id, inspectedMember.username);
+    });
+
     document.getElementById('btn-add-role').addEventListener('click', async () => {
       const name = document.getElementById('role-name').value.trim().toLowerCase();
       if (!name) return;
@@ -2707,6 +3027,7 @@
       const { error } = await supabase.from('banned_words').insert({ word, added_by: session.user.id });
       if (error) return setNotice(error.message, true);
       document.getElementById('banned-word-input').value = '';
+      await loadBannedWords();
       await loadAdmin();
     });
 
