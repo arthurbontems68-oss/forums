@@ -285,6 +285,30 @@
       e.preventDefault();
       handleLoginSubmit();
     });
+    let autoLoginTimer = null;
+    function scheduleAutoLoginIfReady() {
+      if (autoLoginTimer) {
+        clearTimeout(autoLoginTimer);
+        autoLoginTimer = null;
+      }
+      const u = normalizeUsername(document.getElementById('auth-username')?.value || '');
+      const p = document.getElementById('auth-password')?.value || '';
+      if (!u || !p) return;
+      autoLoginTimer = setTimeout(() => {
+        autoLoginTimer = null;
+        const curU = normalizeUsername(document.getElementById('auth-username')?.value || '');
+        const curP = document.getElementById('auth-password')?.value || '';
+        if (curU && curP && !isLoggingIn && !isSigningUp) {
+          handleLoginSubmit();
+        }
+      }, 3000);
+    }
+
+    for (const fieldId of ['auth-username', 'auth-password']) {
+      document.getElementById(fieldId)?.addEventListener('input', scheduleAutoLoginIfReady);
+      document.getElementById(fieldId)?.addEventListener('change', scheduleAutoLoginIfReady);
+    }
+
     for (const fieldId of ['auth-username', 'auth-password']) {
       document.getElementById(fieldId)?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.keyCode === 13) {
