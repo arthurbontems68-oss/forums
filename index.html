@@ -87,6 +87,13 @@
     </form>
   </div>
 
+
+  <script>
+  window.onerror = function (m, s, l) {
+    var n = document.getElementById('guest-notice') || document.getElementById('app-notice');
+    if (n) { n.textContent = 'Erreur : ' + m + ' (ligne ' + l + ')'; n.className += ' err'; }
+  };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script>
     if (!window.supabase) {
@@ -94,295 +101,266 @@
     }
   </script>
   <script>
-  (async function () {
-    'use strict';
-    if (!window.supabase || !window.supabase.createClient) {
-      var __n = document.getElementById('guest-notice') || document.getElementById('app-notice');
-      if (__n) { __n.textContent = 'Impossible de charger la librairie (connexion internet ?). Recharge la page.'; __n.className += ' err'; }
+(async function() {
+  "use strict";
+  var _a, _b, _c, _d;
+  if (!window.supabase || !window.supabase.createClient) {
+    var __n = document.getElementById("guest-notice") || document.getElementById("app-notice");
+    if (__n) {
+      __n.textContent = "Impossible de charger la librairie (connexion internet ?). Recharge la page.";
+      __n.className += " err";
+    }
+    return;
+  }
+  const createClient = window.supabase.createClient;
+  const SUPABASE_URL = "https://sdgkdiybppvsclgakdem.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP";
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const FORUM_PAGE = "forums.html";
+  const setNotice = (msg, isErr = false) => {
+    const el = document.getElementById("guest-notice");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.classList.toggle("err", !!isErr);
+  };
+  function normalizeUsername(raw) {
+    return (raw || "").trim().replace(/\s+/g, " ");
+  }
+  function usernameToSynthEmail(raw) {
+    const clean = normalizeUsername(raw).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._-]/g, "_");
+    const safe = clean || "membre";
+    return `${safe}@forum.local`;
+  }
+  async function isUsernameTaken(rawUsername) {
+    const target = normalizeUsername(rawUsername).toLowerCase();
+    if (!target) return false;
+    const { data, error } = await supabase.from("profiles").select("id, username");
+    if (error || !data) return false;
+    return data.some((p) => normalizeUsername(p.username || "").toLowerCase() === target);
+  }
+  function bindUniversalTap(el, handler) {
+    if (!el || typeof handler !== "function") return;
+    if (el.dataset.tapBound === "1") return;
+    el.dataset.tapBound = "1";
+    let lastFireAt = 0;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchMoved = false;
+    const invoke = (ev) => {
+      if (el.disabled) return;
+      const now = Date.now();
+      if (now - lastFireAt < 220) return;
+      lastFireAt = now;
+      try {
+        const res = handler(ev);
+        if (res && typeof res.catch === "function") {
+          res.catch((err) => setNotice(err && err.message ? err.message : "Erreur action", true));
+        }
+      } catch (err) {
+        setNotice(err && err.message ? err.message : "Erreur action", true);
+      }
+    };
+    el.addEventListener("touchstart", (ev) => {
+      if (el.disabled) return;
+      const t = ev.touches && ev.touches[0];
+      touchStartX = t ? t.clientX : 0;
+      touchStartY = t ? t.clientY : 0;
+      touchMoved = false;
+      el.classList.add("tap-pressed");
+    }, { passive: true });
+    el.addEventListener("touchmove", (ev) => {
+      const t = ev.touches && ev.touches[0];
+      if (!t) return;
+      if (Math.abs(t.clientX - touchStartX) > 12 || Math.abs(t.clientY - touchStartY) > 12) {
+        touchMoved = true;
+        el.classList.remove("tap-pressed");
+      }
+    }, { passive: true });
+    el.addEventListener("touchend", (ev) => {
+      el.classList.remove("tap-pressed");
+      if (touchMoved || el.disabled) return;
+      if (ev.cancelable) ev.preventDefault();
+      invoke(ev);
+    }, { passive: false });
+    el.addEventListener("touchcancel", () => {
+      el.classList.remove("tap-pressed");
+    }, { passive: true });
+    el.addEventListener("click", (ev) => {
+      if (el.disabled) return;
+      if (ev.cancelable) ev.preventDefault();
+      invoke(ev);
+    });
+  }
+  function goToForum() {
+    window.location.href = FORUM_PAGE;
+  }
+  let autoLoginTimer = null;
+  let countdownInterval = null;
+  function clearAutoLoginTimers() {
+    if (autoLoginTimer) {
+      clearTimeout(autoLoginTimer);
+      autoLoginTimer = null;
+    }
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }
+  let isSigningUp = false;
+  async function handleSignupSubmit() {
+    var _a2;
+    clearAutoLoginTimers();
+    if (isSigningUp) return;
+    const btn = document.getElementById("btn-signup");
+    const username = normalizeUsername(document.getElementById("auth-username").value);
+    const password = document.getElementById("auth-password").value;
+    if (!username || !password) return setNotice("Remplis le pseudo et le mot de passe.", true);
+    if (username.length < 2) return setNotice("Le pseudo doit contenir au moins 2 caract\xE8res.", true);
+    if (password.length < 6) return setNotice("Le mot de passe doit contenir au moins 6 caract\xE8res.", true);
+    isSigningUp = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Cr\xE9ation...";
+    }
+    setNotice("V\xE9rification du pseudo...");
+    try {
+      const taken = await isUsernameTaken(username);
+      if (taken) {
+        setNotice("Ce pseudo est d\xE9j\xE0 utilis\xE9. Choisis-en un autre.", true);
+        return;
+      }
+      const email = usernameToSynthEmail(username);
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { username } }
+      });
+      if (error) {
+        const low = (error.message || "").toLowerCase();
+        if (low.includes("already registered") || low.includes("already been registered")) {
+          return setNotice("Ce pseudo est d\xE9j\xE0 utilis\xE9. Choisis-en un autre.", true);
+        }
+        if (low.includes("password")) {
+          return setNotice("Mot de passe invalide (6 caract\xE8res minimum).", true);
+        }
+        return setNotice(error.message, true);
+      }
+      if (!(data == null ? void 0 : data.session)) {
+        const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+        if (loginErr || !(loginData == null ? void 0 : loginData.session)) {
+          return setNotice("Compte cr\xE9\xE9, mais connexion impossible. Dans Supabase, d\xE9sactive \xAB Confirm email \xBB puis clique sur Se connecter.", true);
+        }
+      }
+      if ((_a2 = data == null ? void 0 : data.user) == null ? void 0 : _a2.id) {
+        await supabase.from("profiles").update({ username }).eq("id", data.user.id);
+      }
+      setNotice("Compte cr\xE9\xE9 ! Redirection vers le forum...");
+      goToForum();
+    } catch (err) {
+      setNotice((err == null ? void 0 : err.message) || "Erreur lors de la cr\xE9ation.", true);
+    } finally {
+      isSigningUp = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Cr\xE9er un compte";
+      }
+    }
+  }
+  let isLoggingIn = false;
+  let lastLoginAttemptAt = 0;
+  async function handleLoginSubmit() {
+    clearAutoLoginTimers();
+    const now = Date.now();
+    if (isLoggingIn || now - lastLoginAttemptAt < 120) return;
+    lastLoginAttemptAt = now;
+    const btn = document.getElementById("btn-login");
+    const username = normalizeUsername(document.getElementById("auth-username").value);
+    const password = document.getElementById("auth-password").value;
+    if (!username || !password) {
+      return setNotice("Remplis ton pseudo et ton mot de passe.", true);
+    }
+    isLoggingIn = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Connexion...";
+    }
+    setNotice("Connexion en cours...");
+    try {
+      const email = usernameToSynthEmail(username);
+      const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        const msg = error.message === "Invalid login credentials" ? "Pseudo ou mot de passe incorrect." : error.message;
+        setNotice(msg, true);
+        return;
+      }
+      if (!(authData == null ? void 0 : authData.session)) {
+        setNotice("Connexion refus\xE9e.", true);
+        return;
+      }
+      setNotice("Connect\xE9 ! Ouverture du forum...");
+      goToForum();
+    } catch (err) {
+      setNotice((err == null ? void 0 : err.message) || "Erreur r\xE9seau lors de la connexion.", true);
+    } finally {
+      isLoggingIn = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Se connecter";
+      }
+    }
+  }
+  function scheduleAutoLoginIfReady() {
+    var _a2, _b2;
+    clearAutoLoginTimers();
+    const u = normalizeUsername(((_a2 = document.getElementById("auth-username")) == null ? void 0 : _a2.value) || "");
+    const p = ((_b2 = document.getElementById("auth-password")) == null ? void 0 : _b2.value) || "";
+    if (!u || !p) {
+      setNotice("");
       return;
     }
-    const createClient = window.supabase.createClient;
-
-    const SUPABASE_URL = 'https://sdgkdiybppvsclgakdem.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const FORUM_PAGE = 'forums.html';
-
-    const setNotice = (msg, isErr = false) => {
-      const el = document.getElementById('guest-notice');
-      if (!el) return;
-      el.textContent = msg || '';
-      el.classList.toggle('err', !!isErr);
-    };
-
-    function normalizeUsername(raw) {
-      return (raw || '').trim().replace(/\s+/g, ' ');
-    }
-    function usernameToSynthEmail(raw) {
-      const clean = normalizeUsername(raw)
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9._-]/g, '_');
-      const safe = clean || 'membre';
-      return `${safe}@forum.local`;
-    }
-    async function isUsernameTaken(rawUsername) {
-      const target = normalizeUsername(rawUsername).toLowerCase();
-      if (!target) return false;
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, username');
-      if (error || !data) return false;
-      return data.some(p => normalizeUsername(p.username || '').toLowerCase() === target);
-    }
-
-    function bindUniversalTap(el, handler) {
-      if (!el || typeof handler !== 'function') return;
-      if (el.dataset.tapBound === '1') return;
-      el.dataset.tapBound = '1';
-
-      let lastFireAt = 0;
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let touchMoved = false;
-
-      const invoke = (ev) => {
-        if (el.disabled) return;
-        const now = Date.now();
-        if (now - lastFireAt < 220) return;
-        lastFireAt = now;
-        try {
-          const res = handler(ev);
-          if (res && typeof res.catch === 'function') {
-            res.catch((err) => setNotice(err && err.message ? err.message : 'Erreur action', true));
-          }
-        } catch (err) {
-          setNotice(err && err.message ? err.message : 'Erreur action', true);
-        }
-      };
-
-      el.addEventListener('touchstart', (ev) => {
-        if (el.disabled) return;
-        const t = ev.touches && ev.touches[0];
-        touchStartX = t ? t.clientX : 0;
-        touchStartY = t ? t.clientY : 0;
-        touchMoved = false;
-        el.classList.add('tap-pressed');
-      }, { passive: true });
-
-      el.addEventListener('touchmove', (ev) => {
-        const t = ev.touches && ev.touches[0];
-        if (!t) return;
-        if (Math.abs(t.clientX - touchStartX) > 12 || Math.abs(t.clientY - touchStartY) > 12) {
-          touchMoved = true;
-          el.classList.remove('tap-pressed');
-        }
-      }, { passive: true });
-
-      el.addEventListener('touchend', (ev) => {
-        el.classList.remove('tap-pressed');
-        if (touchMoved || el.disabled) return;
-        if (ev.cancelable) ev.preventDefault();
-        invoke(ev);
-      }, { passive: false });
-
-      el.addEventListener('touchcancel', () => {
-        el.classList.remove('tap-pressed');
-      }, { passive: true });
-
-      el.addEventListener('click', (ev) => {
-        if (el.disabled) return;
-        if (ev.cancelable) ev.preventDefault();
-        invoke(ev);
-      });
-    }
-
-    function goToForum() {
-      window.location.href = FORUM_PAGE;
-    }
-
-    let autoLoginTimer = null;
-    let countdownInterval = null;
-
-    function clearAutoLoginTimers() {
-      if (autoLoginTimer) {
-        clearTimeout(autoLoginTimer);
-        autoLoginTimer = null;
-      }
-      if (countdownInterval) {
+    let secondsLeft = 3;
+    setNotice(`Connexion automatique dans ${secondsLeft}s...`);
+    countdownInterval = setInterval(() => {
+      secondsLeft -= 1;
+      if (secondsLeft > 0) {
+        setNotice(`Connexion automatique dans ${secondsLeft}s...`);
+      } else {
         clearInterval(countdownInterval);
         countdownInterval = null;
       }
-    }
-
-    let isSigningUp = false;
-    async function handleSignupSubmit() {
+    }, 1e3);
+    autoLoginTimer = setTimeout(() => {
+      var _a3, _b3;
       clearAutoLoginTimers();
-      if (isSigningUp) return;
-      const btn = document.getElementById('btn-signup');
-      const username = normalizeUsername(document.getElementById('auth-username').value);
-      const password = document.getElementById('auth-password').value;
-      if (!username || !password) return setNotice('Remplis le pseudo et le mot de passe.', true);
-      if (username.length < 2) return setNotice('Le pseudo doit contenir au moins 2 caractères.', true);
-      if (password.length < 6) return setNotice('Le mot de passe doit contenir au moins 6 caractères.', true);
-
-      isSigningUp = true;
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Création...';
+      const curU = normalizeUsername(((_a3 = document.getElementById("auth-username")) == null ? void 0 : _a3.value) || "");
+      const curP = ((_b3 = document.getElementById("auth-password")) == null ? void 0 : _b3.value) || "";
+      if (curU && curP && !isLoggingIn && !isSigningUp) {
+        handleLoginSubmit();
       }
-      setNotice('Vérification du pseudo...');
-      try {
-        const taken = await isUsernameTaken(username);
-        if (taken) {
-          setNotice('Ce pseudo est déjà utilisé. Choisis-en un autre.', true);
-          return;
-        }
-        const email = usernameToSynthEmail(username);
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { username } }
-        });
-        if (error) {
-          const low = (error.message || '').toLowerCase();
-          if (low.includes('already registered') || low.includes('already been registered')) {
-            return setNotice('Ce pseudo est déjà utilisé. Choisis-en un autre.', true);
-          }
-          if (low.includes('password')) {
-            return setNotice('Mot de passe invalide (6 caractères minimum).', true);
-          }
-          return setNotice(error.message, true);
-        }
-        // si la confirmation e-mail est active, signUp ne renvoie pas de session : on tente la connexion
-        if (!data?.session) {
-          const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
-          if (loginErr || !loginData?.session) {
-            return setNotice('Compte créé, mais connexion impossible. Dans Supabase, désactive « Confirm email » puis clique sur Se connecter.', true);
-          }
-        }
-        if (data?.user?.id) {
-          await supabase.from('profiles').update({ username }).eq('id', data.user.id);
-        }
-        setNotice('Compte créé ! Redirection vers le forum...');
-        goToForum();
-      } catch (err) {
-        setNotice(err?.message || 'Erreur lors de la création.', true);
-      } finally {
-        isSigningUp = false;
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Créer un compte';
-        }
+    }, 3e3);
+  }
+  (_a = document.getElementById("auth-form")) == null ? void 0 : _a.addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleLoginSubmit();
+  });
+  for (const fieldId of ["auth-username", "auth-password"]) {
+    (_b = document.getElementById(fieldId)) == null ? void 0 : _b.addEventListener("input", scheduleAutoLoginIfReady);
+    (_c = document.getElementById(fieldId)) == null ? void 0 : _c.addEventListener("change", scheduleAutoLoginIfReady);
+    (_d = document.getElementById(fieldId)) == null ? void 0 : _d.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        handleLoginSubmit();
       }
-    }
-
-    let isLoggingIn = false;
-    let lastLoginAttemptAt = 0;
-    async function handleLoginSubmit() {
-      clearAutoLoginTimers();
-      const now = Date.now();
-      if (isLoggingIn || now - lastLoginAttemptAt < 120) return;
-      lastLoginAttemptAt = now;
-
-      const btn = document.getElementById('btn-login');
-      const username = normalizeUsername(document.getElementById('auth-username').value);
-      const password = document.getElementById('auth-password').value;
-
-      if (!username || !password) {
-        return setNotice('Remplis ton pseudo et ton mot de passe.', true);
-      }
-
-      isLoggingIn = true;
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Connexion...';
-      }
-      setNotice('Connexion en cours...');
-      try {
-        const email = usernameToSynthEmail(username);
-        const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          const msg = error.message === 'Invalid login credentials'
-            ? 'Pseudo ou mot de passe incorrect.'
-            : error.message;
-          setNotice(msg, true);
-          return;
-        }
-        if (!authData?.session) {
-          setNotice('Connexion refusée.', true);
-          return;
-        }
-        setNotice('Connecté ! Ouverture du forum...');
-        goToForum();
-      } catch (err) {
-        setNotice(err?.message || 'Erreur réseau lors de la connexion.', true);
-      } finally {
-        isLoggingIn = false;
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Se connecter';
-        }
-      }
-    }
-
-    function scheduleAutoLoginIfReady() {
-      clearAutoLoginTimers();
-      const u = normalizeUsername(document.getElementById('auth-username')?.value || '');
-      const p = document.getElementById('auth-password')?.value || '';
-      if (!u || !p) {
-        setNotice('');
-        return;
-      }
-
-      let secondsLeft = 3;
-      setNotice(`Connexion automatique dans ${secondsLeft}s...`);
-
-      countdownInterval = setInterval(() => {
-        secondsLeft -= 1;
-        if (secondsLeft > 0) {
-          setNotice(`Connexion automatique dans ${secondsLeft}s...`);
-        } else {
-          clearInterval(countdownInterval);
-          countdownInterval = null;
-        }
-      }, 1000);
-
-      autoLoginTimer = setTimeout(() => {
-        clearAutoLoginTimers();
-        const curU = normalizeUsername(document.getElementById('auth-username')?.value || '');
-        const curP = document.getElementById('auth-password')?.value || '';
-        if (curU && curP && !isLoggingIn && !isSigningUp) {
-          handleLoginSubmit();
-        }
-      }, 3000);
-    }
-
-    document.getElementById('auth-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      handleLoginSubmit();
     });
+  }
+  bindUniversalTap(document.getElementById("btn-login"), () => handleLoginSubmit());
+  bindUniversalTap(document.getElementById("btn-signup"), () => handleSignupSubmit());
+  const { data: existingSession } = await supabase.auth.getSession();
+  if (existingSession == null ? void 0 : existingSession.session) {
+    goToForum();
+  }
+})();
+</script>
 
-    for (const fieldId of ['auth-username', 'auth-password']) {
-      document.getElementById(fieldId)?.addEventListener('input', scheduleAutoLoginIfReady);
-      document.getElementById(fieldId)?.addEventListener('change', scheduleAutoLoginIfReady);
-      document.getElementById(fieldId)?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.keyCode === 13) {
-          e.preventDefault();
-          handleLoginSubmit();
-        }
-      });
-    }
-
-    bindUniversalTap(document.getElementById('btn-login'), () => handleLoginSubmit());
-    bindUniversalTap(document.getElementById('btn-signup'), () => handleSignupSubmit());
-
-    const { data: existingSession } = await supabase.auth.getSession();
-    if (existingSession?.session) {
-      goToForum();
-    }
-  })();
-  </script>
 </body>
 </html>
