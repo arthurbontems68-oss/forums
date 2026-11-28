@@ -859,17 +859,15 @@
       `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="#252a36"/><circle cx="40" cy="32" r="14" fill="#6e7681"/><ellipse cx="40" cy="66" rx="24" ry="16" fill="#6e7681"/></svg>`
     );
 
-    const CHANNELS_STORAGE_KEY = 'forum_v17_channels_v1';
     const CHANNEL_MSG_PREFIX = '__CH__:';
     const IMAGE_MSG_PREFIX = '__IMG__:';
-    const DEFAULT_CHANNELS = [{ id: 'general', name: 'général', locked: false }];
 
     let session = null;
     let me = null;
     let perms = {};
     let roles = [];
     let members = [];
-    let channels = loadStoredChannels();
+    let channels = [{ id: 'general', name: 'général', locked: false }];
     let activeChannelId = 'general';
     let pendingChatImageFile = null;
     let dmRequests = [];
@@ -882,29 +880,23 @@
     let onlineUserIds = new Set();
     let toastPeerId = null;
 
-    function loadStoredChannels() {
-      try {
-        const raw = localStorage.getItem(CHANNELS_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const hasGen = parsed.some(c => c && c.id === 'general');
-          const clean = parsed.filter(c => c && c.id && c.name).map(c => ({
-            id: String(c.id),
-            name: String(c.name),
-            locked: !!c.locked
-          }));
-          if (clean.length > 0) {
-            return hasGen ? clean : [{ id: 'general', name: 'général', locked: false }, ...clean];
-          }
-        }
-      } catch (_) {}
-      return DEFAULT_CHANNELS.map(c => ({ ...c }));
-    }
+    async function loadChannels() {
+      const { data, error } = await supabase
+        .from('channels')
+        .select('*')
+        .order('created_at', { ascending: true });
 
-    function saveStoredChannels() {
-      try {
-        localStorage.setItem(CHANNELS_STORAGE_KEY, JSON.stringify(channels));
-      } catch (_) {}
+      if (!error && data && data.length > 0) {
+        channels = data;
+      } else {
+        channels = [{ id: 'general', name: 'général', locked: false }];
+      }
+      if (!channels.some(c => c.id === activeChannelId)) {
+        activeChannelId = channels[0]?.id || 'general';
+      }
+      renderChannelsSidebar();
+      updateChannelComposerState();
+      if (currentView === 'admin') renderAdminChannelsTable();
     }
 
     function getActiveChannel() {
@@ -1028,15 +1020,18 @@
       `).join('');
 
       tbody.querySelectorAll('.ch-toggle-lock').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const cid = btn.dataset.cid;
-          channels = channels.map(c => c.id === cid ? { ...c, locked: !c.locked } : c);
-          saveStoredChannels();
-          renderChannelsSidebar();
-          updateChannelComposerState();
-          renderAdminChannelsTable();
           const target = channels.find(c => c.id === cid);
-          setNotice(target?.locked ? `Salon #${target.name} verrouillé.` : `Salon #${target?.name || ''} déverrouillé.`);
+          if (!target) return;
+          const newLocked = !target.locked;
+          const { error } = await supabase
+            .from('channels')
+            .update({ locked: newLocked })
+            .eq('id', cid);
+          if (error) return setNotice(error.message, true);
+          await loadChannels();
+          setNotice(newLocked ? `Salon #${target.name} verrouillé.` : `Salon #${target.name} déverrouillé.`);
         });
       });
 
@@ -1044,12 +1039,13 @@
         btn.addEventListener('click', async () => {
           const cid = btn.dataset.cid;
           if (cid === 'general') return;
-          channels = channels.filter(c => c.id !== cid);
-          saveStoredChannels();
+          const { error } = await supabase
+            .from('channels')
+            .delete()
+            .eq('id', cid);
+          if (error) return setNotice(error.message, true);
           if (activeChannelId === cid) activeChannelId = 'general';
-          renderChannelsSidebar();
-          updateChannelComposerState();
-          renderAdminChannelsTable();
+          await loadChannels();
           setNotice('Salon supprimé.');
           if (currentView === 'chat') await loadChat(true);
         });
@@ -2134,6 +2130,9 @@
       if (window.__pollInterval) clearInterval(window.__pollInterval);
       realtimeChannel = supabase
         .channel('forum-messages-v15-' + Date.now())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, async () => {
+          await loadChannels();
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, async () => {
           if (me?.status === 'approved' && !me?.is_banned) await loadChat(true);
         })
@@ -2259,8 +2258,7 @@
       perms = allowed ? rDef : {};
 
       document.getElementById('btn-toggle-admin').classList.toggle('hidden', !allowed || !canAdmin());
-      renderChannelsSidebar();
-      updateChannelComposerState();
+      await loadChannels();
 
       const blocked = document.getElementById('blocked-panel');
       if (!allowed) {
@@ -2577,17 +2575,18 @@
       const slug = rawName
         .toLowerCase()
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9-_]+/g, '-')
         .replace(/^-+|-+$/g, '') || ('salon-' + Date.now());
       if (channels.some(c => c.id === slug || c.name.toLowerCase() === rawName.toLowerCase())) {
         return setNotice('Ce salon existe déjà.', true);
       }
-      channels.push({ id: slug, name: rawName, locked: false });
-      saveStoredChannels();
+      const { error } = await supabase
+        .from('channels')
+        .insert({ id: slug, name: rawName, locked: false });
+      if (error) return setNotice(error.message, true);
       if (inp) inp.value = '';
-      renderChannelsSidebar();
-      renderAdminChannelsTable();
+      await loadChannels();
       setNotice(`Salon #${rawName} créé.`);
     });
 
