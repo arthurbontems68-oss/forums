@@ -113,7 +113,7 @@
     }
     .mobile-drawer-backdrop {
       position: fixed;
-      inset: 0;
+      top: 0; right: 0; bottom: 0; left: 0; inset: 0;
       background: rgba(0, 0, 0, 0.65);
       z-index: 45;
     }
@@ -467,7 +467,7 @@
 
     /* MODAL FICHE MEMBRE */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+      position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: rgba(0, 0, 0, 0.65);
       display: flex; align-items: center; justify-content: center;
       padding: 16px; z-index: 50;
     }
@@ -542,6 +542,8 @@
   </style>
 </head>
 <body>
+
+
 
   <!-- APPLICATION -->
   <div id="app-screen" class="app-shell">
@@ -853,8 +855,23 @@
     </div>
   </div>
 
-  <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
+    }
+  </script>
+  <script>
+  (async function () {
+    'use strict';
+    if (!window.supabase || !window.supabase.createClient) {
+      var __n = document.getElementById('guest-notice') || document.getElementById('app-notice');
+      if (__n) { __n.textContent = 'Impossible de charger la librairie (connexion internet ?). Recharge la page.'; __n.className += ' err'; }
+      return;
+    }
+    const createClient = window.supabase.createClient;
 
     const SUPABASE_URL = 'https://sdgkdiybppvsclgakdem.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP';
@@ -978,7 +995,7 @@
 
     // ===== Mots bloqués =====
     let bannedWords = [];
-    const normText = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const normText = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
     async function loadBannedWords() {
       const { data, error } = await supabase.from('banned_words').select('word');
@@ -1183,7 +1200,8 @@
       return { channelId, text: rest, imageUrl };
     }
 
-    function renderChannelsSidebar() {
+
+        function renderChannelsSidebar() {
       const listEl = document.getElementById('channels-list');
       const activeCh = getActiveChannel();
       const titleEl = document.getElementById('active-channel-title');
@@ -1624,7 +1642,8 @@
       }).join('');
     }
 
-    async function loadMembers() {
+
+        async function loadMembers() {
       const { data } = await supabase
         .from('profiles')
         .select('id, username, role, status, bio, avatar_url, banner_url, profile_color, is_banned, ban_reason')
@@ -1955,7 +1974,9 @@
       });
     }
 
-    function renderDmRequestBanner() {
+
+
+        function renderDmRequestBanner() {
       const banner = document.getElementById('dm-request-banner');
       const composerWrap = document.getElementById('dm-composer-wrap');
       const input = document.getElementById('dm-input');
@@ -2348,7 +2369,8 @@
       b.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(me.profile_color || '') ? me.profile_color : '#252a36';
     }
 
-    function startPresenceTracking() {
+
+        function startPresenceTracking() {
       if (presenceChannel) {
         supabase.removeChannel(presenceChannel);
         presenceChannel = null;
@@ -2978,7 +3000,7 @@
       const slug = rawName
         .toLowerCase()
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .replace(/[^a-z0-9-_]+/g, '-')
         .replace(/^-+|-+$/g, '') || ('salon-' + Date.now());
       if (channels.some(c => c.id === slug || c.name.toLowerCase() === rawName.toLowerCase())) {
@@ -3036,6 +3058,13 @@
     await loadRoles();
     await refreshSession();
     wireAllButtonsForOldTablets();
+  })();
   </script>
 </body>
 </html>
+    
+    
+
+
+    
+  
