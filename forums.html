@@ -3,1211 +3,2718 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Midass — Forums & Chat</title>
+  <title>Forum — # général</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #111827;
-      --panel-2: #172033;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-      --ok: #22c55e;
+      --bg: #111318;
+      --sidebar: #171a21;
+      --panel: #1e222b;
+      --panel-2: #252a36;
+      --text: #eceff4;
+      --muted: #9aa2b1;
+      --accent: #5865f2;
+      --accent-hover: #4752c4;
+      --ok: #2da44e;
+      --warn: #d29922;
+      --danger: #da3633;
+      --border: #2c313c;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      font-size: 14px;
+      line-height: 1.45;
     }
 
-    /* Topbar */
-    header {
-      height: 56px;
-      background: var(--panel);
+    /* APP SHELL */
+    .app-shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .topbar {
+      height: 48px;
+      background: var(--sidebar);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
-      gap: 12px;
+      padding: 0 14px;
+      gap: 10px;
       flex-shrink: 0;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1rem;
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: #7ee787;
+      background: rgba(45, 164, 78, 0.14);
+      border: 1px solid rgba(45, 164, 78, 0.35);
+      padding: 2px 7px; border-radius: 4px; flex-shrink: 0;
     }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #3fb950; }
 
-    .badge-role {
-      font-size: 0.72rem;
-      padding: 2px 8px;
+    /* BADGE NOTIFICATION */
+    .notif-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
       border-radius: 999px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: #93c5fd;
-      text-transform: uppercase;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    button, input, select, textarea {
-      font-family: inherit;
-      color: var(--text);
-    }
-
-    button {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 7px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover:not(:disabled) {
-      background: #22304d;
-      border-color: #3b4f75;
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--danger);
       color: #fff;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 5px;
+    }
+    .dm-sender-alert {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(218, 54, 51, 0.2);
+      border: 1px solid rgba(248, 81, 73, 0.65);
+      color: #ff7b72;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .member-row.has-unread {
+      background: rgba(218, 54, 51, 0.08);
+      border: 1px solid rgba(248, 81, 73, 0.35);
     }
 
-    button.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
+    /* TOAST NOTIFICATION */
+    .toast-notif {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 100;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      max-width: 330px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
     }
 
-    button.danger {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-    }
-
-    button.warn {
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-
-    /* Status banner */
-    #statusBanner {
-      display: none;
-      padding: 8px 16px;
-      font-size: 0.85rem;
-      border-bottom: 1px solid var(--border);
-      background: rgba(239, 68, 68, 0.16);
-      color: #fecaca;
-    }
-
-    #statusBanner.info {
-      background: rgba(59, 130, 246, 0.16);
-      color: #bfdbfe;
-    }
-
-    /* Main Layout */
-    .app {
+    .main-body {
       flex: 1;
       display: grid;
-      grid-template-columns: 250px 1fr 240px;
+      grid-template-columns: 220px 1fr 230px;
       min-height: 0;
     }
-
-    aside, main, .right-panel {
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
+    .mobile-subbar {
+      display: none;
     }
-
-    aside {
-      background: var(--panel);
-      border-right: 1px solid var(--border);
-      padding: 12px;
-      gap: 12px;
-      overflow-y: auto;
+    .mobile-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 45;
     }
-
-    .right-panel {
-      background: var(--panel);
+    .mobile-drawer {
+      position: fixed;
+      top: 48px;
+      right: 0;
+      bottom: 0;
+      width: min(300px, 88vw);
+      background: var(--sidebar);
       border-left: 1px solid var(--border);
+      z-index: 46;
       padding: 12px;
-      gap: 12px;
       overflow-y: auto;
-    }
-
-    .section-title {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .channel-list, .user-list, .dm-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .main-body {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        flex: 1;
+        overflow: hidden;
+      }
+      .center-col {
+        min-height: 0;
+        flex: 1;
+      }
+      .left-col, .right-col { display: none; }
+      .app-shell {
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+      }
+      .topbar {
+        height: auto;
+        min-height: 48px;
+        padding: 8px 10px;
+        flex-wrap: wrap;
+      }
+      .topbar-right {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .mobile-subbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        background: var(--sidebar);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .view-panel {
+        padding: 10px;
+      }
+      .box {
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+      .chat-input-bar {
+        padding: 8px 10px 12px;
+      }
+      .dm-box {
+        padding-bottom: 10px;
+      }
+      .dm-layout {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .dm-layout > div:first-child {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+        padding-right: 0 !important;
+        padding-bottom: 8px;
+        max-height: 150px;
+      }
+      .dm-thread {
+        min-height: 120px;
+      }
+      .dm-bubble {
+        max-width: 92%;
+      }
+      .toast-notif {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        max-width: none;
+      }
+      table {
+        font-size: 12px;
+      }
+      th, td {
+        padding: 6px 5px;
+      }
     }
 
-    .channel-item {
+    /* LEFT SIDEBAR */
+    .left-col {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 0 8px 6px;
+    }
+    .channel-active-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 10px; border-radius: 5px;
+      background: var(--panel-2); color: var(--text); font-weight: 500;
+    }
+    .channel-row-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 7px 10px; border-radius: 5px;
+      color: var(--muted); cursor: pointer; margin-bottom: 2px;
+    }
+    .channel-row-item:hover {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+    }
+    .channel-row-item.active {
+      background: var(--panel-2); color: var(--text); font-weight: 500;
+    }
+    .lock-pill {
+      font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      background: rgba(210, 153, 34, 0.16); color: #e3b341;
+      border: 1px solid rgba(210, 153, 34, 0.4); flex-shrink: 0;
+    }
+    .me-mini {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer;
+    }
+
+    /* CENTER STAGE */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+    }
+    .view-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .chat-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 7px 10px;
+      border-radius: 5px;
+    }
+    .chat-line:hover { background: rgba(255, 255, 255, 0.025); }
+    .chat-image-attachment {
+      display: block;
+      max-width: min(360px, 100%);
+      max-height: 280px;
+      border-radius: 6px;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .system-announcement {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      margin: 4px 0;
+      border-radius: 5px;
+      background: rgba(88, 101, 242, 0.09);
+      border-left: 3px solid var(--accent);
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .system-announcement.ban {
+      background: rgba(218, 54, 51, 0.1);
+      border-left-color: var(--danger);
+      color: #ff9b95;
+    }
+    .system-announcement.join {
+      background: rgba(45, 164, 78, 0.1);
+      border-left-color: var(--ok);
+      color: #8ce99a;
+    }
+    .chat-line:hover .msg-actions { opacity: 1; }
+    .msg-actions { opacity: 0; transition: opacity 0.12s; margin-left: auto; }
+    .chat-input-bar {
+      padding: 12px 16px 16px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .chat-pending-image {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      font-size: 0.9rem;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chat-input-box {
+      display: flex; gap: 8px; align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .chat-input-box input[type="text"] {
+      flex: 1; background: transparent; border: none; padding: 6px 8px;
+    }
+    .chat-input-box input[type="text"]:focus { outline: none; }
+
+    /* RIGHT MEMBERS LIST */
+    .right-col {
+      background: var(--sidebar);
+      border-left: 1px solid var(--border);
+      padding: 12px 8px;
+      overflow-y: auto;
+    }
+    .member-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 5px; cursor: pointer;
+    }
+    .member-row:hover { background: var(--panel-2); }
+
+    /* AVATAR & BANNER */
+    .avatar-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+    .presence-dot {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--sidebar);
+      background: #6e7681;
+    }
+    .presence-dot.online {
+      background: #3fb950;
+    }
+    .presence-dot.offline {
+      background: #6e7681;
+    }
+    .presence-dot.lg {
+      width: 15px;
+      height: 15px;
+      right: 1px;
+      bottom: 1px;
+      border-width: 2.5px;
+      border-color: var(--panel);
+    }
+    .avatar-img {
+      width: 34px; height: 34px; border-radius: 50%;
+      object-fit: cover; background: var(--panel-2);
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .avatar-sm { width: 28px; height: 28px; }
+    .avatar-lg { width: 72px; height: 72px; border: 3px solid var(--panel); }
+    .profile-banner {
+      height: 110px;
+      border-radius: 6px 6px 0 0;
+      background-color: var(--panel-2);
+      background-size: cover;
+      background-position: center;
+      border: 1px solid var(--border);
+      border-bottom: none;
     }
 
-    .channel-item:hover {
-      background: var(--panel-2);
+    /* CARDS, INPUTS, BUTTONS */
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    input, textarea, select {
+      font: inherit; font-size: 13px;
+      background: var(--sidebar); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 7px 10px;
+    }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+    button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+      filter: brightness(0.9);
+    }
+    .tap-pressed {
+      transform: scale(0.98) !important;
+      filter: brightness(0.88) !important;
+    }
+    button {
+      font: inherit; font-size: 13px; font-weight: 500;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 5px; padding: 7px 12px; cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(88, 101, 242, 0.35);
+      user-select: none;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.ghost:hover:not(:disabled) { background: #2f3646; }
+    button.ghost.active { background: rgba(88, 101, 242, 0.2); border-color: var(--accent); color: #fff; }
+    button.ok { background: var(--ok); color: #fff; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 6px; border-radius: 4px;
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      margin-left: 5px;
+    }
+    .tag.pending { color: #e3b341; border-color: rgba(210, 153, 34, 0.4); }
+    .tag.rejected, .tag.banned { color: #f85149; border-color: rgba(218, 54, 51, 0.45); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* MODAL FICHE MEMBRE */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal-card {
+      width: 100%; max-width: 440px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden;
     }
 
-    .channel-item.active {
-      background: rgba(59, 130, 246, 0.18);
-      border-color: rgba(59, 130, 246, 0.45);
-      font-weight: 600;
+    /* DM GRID */
+    .dm-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+      min-height: 0;
+      padding-bottom: 14px;
     }
-
-    .channel-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .dm-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 720px) { .dm-layout { grid-template-columns: 1fr; } }
+    .dm-chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
       flex: 1;
     }
-
-    .channel-controls {
+    .dm-thread {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 180px;
+      padding-right: 4px;
+      padding-bottom: 8px;
+    }
+    .dm-composer-wrap {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .dm-bubble {
+      padding: 8px 11px; border-radius: 6px; margin-bottom: 6px;
+      background: var(--sidebar); border: 1px solid var(--border); max-width: 82%;
+    }
+    .dm-bubble.mine { margin-left: auto; background: rgba(88, 101, 242, 0.18); border-color: rgba(88, 101, 242, 0.45); }
+    .dm-request-banner {
+      background: rgba(210, 153, 34, 0.12);
+      border: 1px solid rgba(210, 153, 34, 0.45);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
       display: flex;
-      gap: 3px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
       flex-shrink: 0;
     }
 
-    .mini-btn {
-      padding: 2px 6px;
-      font-size: 0.72rem;
-      border-radius: 6px;
-    }
-
-    .create-channel-box {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    input[type="text"], textarea, select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.88rem;
-      outline: none;
-      width: 100%;
-    }
-
-    input:focus, textarea:focus, select:focus {
-      border-color: var(--accent);
-    }
-
-    /* Center Chat / Views */
-    main {
-      background: var(--bg);
-    }
-
-    .chat-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .lock-pill {
-      font-size: 0.78rem;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fde68a;
-    }
-
-    .messages-box {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .msg {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .msg-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--muted);
-      gap: 8px;
-    }
-
-    .msg-author {
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .msg-body {
-      font-size: 0.92rem;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .msg-attachment img {
-      max-width: 280px;
-      max-height: 220px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      margin-top: 4px;
-    }
-
-    .msg-attachment a {
-      color: #93c5fd;
-      font-size: 0.84rem;
-      text-decoration: underline;
-    }
-
-    .composer {
-      border-top: 1px solid var(--border);
-      background: var(--panel);
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .composer-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .locked-notice {
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fde68a;
-      font-size: 0.86rem;
-    }
-
-    .user-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      font-size: 0.84rem;
-      gap: 6px;
-    }
-
-    .dot-online {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ok);
-      display: inline-block;
-      margin-right: 6px;
-    }
-
-    .subview {
-      display: none;
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .subview.active {
-      display: flex;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    @media (max-width: 900px) {
-      .app {
-        grid-template-columns: 1fr;
-      }
-      aside, .right-panel {
-        max-height: 210px;
-        border: none;
-        border-bottom: 1px solid var(--border);
-      }
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .notice { color: #79c0ff; font-size: 12px; min-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notice.err { color: #f85149; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>Midass Forum</span>
-      <span id="myRoleBadge" class="badge-role">...</span>
-      <span id="myNameLabel" style="font-size:0.85rem; color:var(--muted);"></span>
-    </div>
-    <div class="header-actions">
-      <button id="btnViewChat" class="primary">Salons</button>
-      <button id="btnViewDm">Messages privés</button>
-      <button id="btnViewProfile">Profil</button>
-      <button id="btnViewMod" style="display:none;">Modération</button>
-      <button id="btnLogout" class="danger">Déconnexion</button>
-    </div>
-  </header>
 
-  <div id="statusBanner"></div>
-
-  <div class="app">
-    <!-- Left Sidebar: Channels -->
-    <aside>
-      <div>
-        <div class="section-title">
-          <span>Salons</span>
-          <span id="channelCount">0</span>
-        </div>
-        <div id="channelList" class="channel-list"></div>
+  <!-- APPLICATION -->
+  <div id="app-screen" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <strong id="active-channel-title"># général</strong>
+        <span class="live-badge"><span class="live-dot"></span>En direct</span>
+        <span id="app-notice" class="notice"></span>
       </div>
-
-      <div id="adminChannelBox" style="display:none;">
-        <div class="section-title">Nouveau salon</div>
-        <div class="create-channel-box">
-          <input id="newChannelInput" type="text" placeholder="ex: annonces" maxlength="40" />
-          <button id="btnCreateChannel" class="primary">+</button>
-        </div>
+      <div class="topbar-right">
+        <button id="btn-nav-chat" class="ghost sm active">Salon général</button>
+        <button id="btn-nav-dm" class="ghost sm">Messages (DM)<span id="dm-total-badge" class="notif-badge hidden">0</span></button>
+        <button id="btn-nav-profile" class="ghost sm">Mon profil</button>
+        <button id="btn-toggle-admin" class="sm hidden">Administration</button>
+        <button id="btn-logout" class="ghost sm">Déconnexion</button>
       </div>
+    </header>
+
+    <div id="mobile-subbar" class="mobile-subbar">
+      <div class="muted">Membres connectés : <strong id="mobile-online-count" style="color:var(--text);">0</strong></div>
+      <button id="btn-mobile-members" class="ghost sm">Voir les membres</button>
+    </div>
+
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop hidden"></div>
+    <aside id="mobile-drawer" class="mobile-drawer hidden">
+      <div class="row" style="justify-content:space-between;">
+        <div class="section-label" style="padding:0;">Membres (<span id="mobile-drawer-count">0</span>)</div>
+        <button id="btn-close-mobile-drawer" class="ghost sm">Fermer</button>
+      </div>
+      <div id="mobile-members-list"></div>
     </aside>
 
-    <!-- Center: Chat + Subviews -->
-    <main>
-      <div id="viewChat" class="subview active" style="padding:0; gap:0;">
-        <div class="chat-header">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <strong id="activeChannelTitle"># général</strong>
-            <span id="activeChannelLockBadge" class="lock-pill" style="display:none;">🔒 Salon verrouillé</span>
-          </div>
-          <div id="activeChannelAdminActions" style="display:none; gap:6px;">
-            <button id="btnToggleLockActive" class="warn">Verrouiller</button>
-            <button id="btnDeleteActive" class="danger">Supprimer</button>
-          </div>
+    <div class="main-body">
+      <!-- COLONNE GAUCHE -->
+      <aside class="left-col">
+        <div>
+          <div class="section-label">Salons textuels</div>
+          <div id="channels-list"></div>
+          <div class="muted" style="padding:8px 10px;">Discussions en direct avec les membres approuvés.</div>
         </div>
 
-        <div id="messagesBox" class="messages-box"></div>
-
-        <div id="lockedBanner" class="composer" style="display:none;">
-          <div class="locked-notice">
-            🔒 Ce salon est verrouillé. Seuls les modérateurs et administrateurs peuvent publier des messages.
+        <div id="me-sidebar-card" class="me-mini">
+          <img id="me-mini-avatar" class="avatar-img avatar-sm" src="" alt="" />
+          <div style="min-width:0; flex:1;">
+            <div id="me-mini-name" style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+            <div id="me-mini-role" class="muted"></div>
           </div>
         </div>
+      </aside>
 
-        <form id="composerForm" class="composer">
-          <div class="composer-row">
-            <input id="messageInput" type="text" placeholder="Écrire un message..." autocomplete="off" />
-            <input id="fileInput" type="file" style="max-width:210px; font-size:0.78rem;" />
-            <button type="submit" class="primary">Envoyer</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- DM View -->
-      <div id="viewDm" class="subview">
-        <div class="card">
-          <h3>Messages privés</h3>
-          <div class="composer-row">
-            <select id="dmRecipientSelect"></select>
-            <input id="dmInput" type="text" placeholder="Message privé..." />
-            <button id="btnSendDm" class="primary">Envoyer</button>
+      <!-- COLONNE CENTRALE -->
+      <main class="center-col">
+        <!-- BLOQUÉ : EN ATTENTE / REFUSÉ / BANNI -->
+        <div id="blocked-panel" class="view-panel hidden">
+          <div class="box">
+            <h2 id="blocked-title" style="margin:0 0 6px; font-size:16px;"></h2>
+            <div id="blocked-desc" class="muted"></div>
           </div>
         </div>
-        <div id="dmMessagesBox" class="card"></div>
-      </div>
 
-      <!-- Profile View -->
-      <div id="viewProfile" class="subview">
-        <div class="card">
-          <h3>Mon profil</h3>
-          <label style="font-size:0.82rem; color:var(--muted);">Pseudo affiché</label>
-          <input id="profileUsernameInput" type="text" maxlength="32" />
-          <label style="font-size:0.82rem; color:var(--muted);">Bio</label>
-          <textarea id="profileBioInput" rows="3" maxlength="200"></textarea>
-          <button id="btnSaveProfile" class="primary" style="align-self:flex-start;">Enregistrer le profil</button>
+        <!-- SALON GÉNÉRAL (TCHAT STYLE DISCORD) -->
+        <div id="chat-panel" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+          <div id="channel-lock-banner" class="dm-request-banner hidden" style="margin:12px 16px 0;"></div>
+          <div id="chat-feed" class="chat-feed" style="padding:14px 16px;"></div>
+          <div class="chat-input-bar">
+            <div id="chat-pending-image" class="chat-pending-image hidden">
+              <span id="chat-pending-image-name">Image sélectionnée</span>
+              <button type="button" id="btn-clear-chat-image" class="ghost sm">Retirer</button>
+            </div>
+            <div class="chat-input-box">
+              <input type="file" id="chat-image-file" accept="image/*" class="hidden" />
+              <button type="button" id="btn-pick-chat-image" class="ghost sm" title="Joindre une image">Image</button>
+              <input type="text" id="chat-input" placeholder="Envoyer un message dans # général..." />
+              <button id="btn-send-chat">Envoyer</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROFIL PERSO (PP + BANNIÈRE + BIO + COULEUR) -->
+        <div id="profile-panel" class="view-panel hidden">
+          <div class="box" style="padding:0; overflow:hidden;">
+            <div id="preview-banner" class="profile-banner"></div>
+            <div style="padding:0 16px 16px; margin-top:-36px;">
+              <img id="preview-avatar" class="avatar-img avatar-lg" src="" alt="" />
+              <div style="margin-top:8px;">
+                <strong id="preview-username" style="font-size:16px;"></strong>
+                <span id="preview-role-tag" class="tag"></span>
+              </div>
+              <div id="preview-bio" class="muted" style="margin-top:4px;"></div>
+            </div>
+          </div>
+
+          <div class="box">
+            <h2 style="margin:0 0 12px; font-size:15px;">Modifier mon profil</h2>
+            <div class="row" style="margin-bottom:10px;">
+              <label class="muted">Pseudo<br/>
+                <input type="text" id="prof-username" style="margin-top:4px;" />
+              </label>
+              <label class="muted">Couleur rôle<br/>
+                <input type="color" id="prof-color" value="#5865f2" style="margin-top:4px; height:32px; width:56px; padding:2px;" />
+              </label>
+            </div>
+
+            <div style="margin-bottom:10px;">
+              <label class="muted" style="display:block; margin-bottom:4px;">Photo de profil (URL ou fichier image)</label>
+              <div class="row">
+                <input type="text" id="prof-avatar-url" placeholder="https://... (optionnel)" style="flex:1; min-width:200px;" />
+                <input type="file" id="prof-avatar-file" accept="image/*" />
+              </div>
+            </div>
+
+            <div style="margin-bottom:10px;">
+              <label class="muted" style="display:block; margin-bottom:4px;">Bannière de profil (URL ou fichier image)</label>
+              <div class="row">
+                <input type="text" id="prof-banner-url" placeholder="https://... (optionnel)" style="flex:1; min-width:200px;" />
+                <input type="file" id="prof-banner-file" accept="image/*" />
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label class="muted" style="display:block; margin-bottom:4px;">Biographie</label>
+              <textarea id="prof-bio" rows="3" placeholder="À propos de toi..." style="width:100%;"></textarea>
+            </div>
+
+            <button id="btn-save-profile">Enregistrer</button>
+          </div>
+        </div>
+
+        <!-- MESSAGES PRIVÉS (DM) -->
+        <div id="dm-panel" class="view-panel hidden">
+          <div class="box dm-box">
+            <h2 style="margin:0 0 12px; font-size:15px;">Messages privés</h2>
+            <div class="dm-layout">
+              <div style="border-right:1px solid var(--border); padding-right:10px; overflow-y:auto;">
+                <div id="dm-requests-section" class="hidden" style="margin-bottom:12px;">
+                  <div class="section-label" style="color:#e3b341;">Demandes reçues</div>
+                  <div id="dm-requests-list"></div>
+                </div>
+                <div class="section-label">Amis & discussions</div>
+                <div id="dm-members-list"></div>
+              </div>
+              <div class="dm-chat-pane">
+                <div id="dm-peer-header" style="font-weight:600; padding-bottom:8px; border-bottom:1px solid var(--border); margin-bottom:10px;">
+                  Sélectionne un contact
+                </div>
+                <div id="dm-request-banner" class="dm-request-banner hidden"></div>
+                <div id="dm-thread" class="dm-thread"></div>
+                <div id="dm-composer-wrap" class="dm-composer-wrap hidden">
+                  <div id="dm-composer" class="row">
+                    <input type="text" id="dm-input" placeholder="Écrire un message privé..." style="flex:1;" />
+                    <button id="btn-send-dm">Envoyer</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMINISTRATION -->
+        <div id="admin-panel" class="view-panel hidden">
+          <div class="box">
+            <h2 style="margin:0 0 10px; font-size:15px;">Administration</h2>
+            <div class="row" style="margin-bottom:14px;">
+              <button class="ghost sm admin-tab-btn active" data-atab="atab-pending" id="atab-btn-pending">En attente<span id="admin-pending-badge" class="notif-badge hidden">0</span></button>
+              <button class="ghost sm admin-tab-btn" data-atab="atab-users" id="atab-btn-users">Tous les membres</button>
+              <button class="ghost sm admin-tab-btn" data-atab="atab-channels" id="atab-btn-channels">Salons</button>
+              <button class="ghost sm admin-tab-btn" data-atab="atab-roles" id="atab-btn-roles">Rôles</button>
+              <button class="ghost sm admin-tab-btn" data-atab="atab-words" id="atab-btn-words">Mots bannis</button>
+              <button class="ghost sm admin-tab-btn" data-atab="atab-logs" id="atab-btn-logs">Logs</button>
+            </div>
+
+            <div id="atab-pending" class="admin-sec">
+              <div class="muted" style="margin-bottom:8px;">Membres en attente d’acceptation. Dès qu’un membre est accepté ou refusé, il disparaît de cette liste.</div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Membre</th>
+                      <th>Statut</th>
+                      <th>Décision</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-pending-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="atab-users" class="admin-sec hidden">
+              <div class="muted" style="margin-bottom:8px;">Gestion complète de tous les membres (statut, bannissement, rôle).</div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Membre</th>
+                      <th>Statut</th>
+                      <th>Ban</th>
+                      <th>Validation</th>
+                      <th>Rôle</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-users-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="atab-channels" class="admin-sec hidden">
+              <div class="muted" style="margin-bottom:8px;">Créer des salons et verrouiller/déverrouiller l'envoi de messages pour les non-admins.</div>
+              <div class="row" style="margin-bottom:12px;">
+                <input type="text" id="new-channel-name" placeholder="Nom du salon (ex: annonces)" />
+                <button id="btn-create-channel" class="sm">Créer le salon</button>
+              </div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Salon</th>
+                      <th>État</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-channels-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="atab-roles" class="admin-sec hidden">
+              <div class="row" style="margin-bottom:12px;">
+                <input type="text" id="role-name" placeholder="Nom du rôle (ex: mod)" />
+                <label class="muted"><input type="checkbox" id="perm-moderate" /> Modérer</label>
+                <label class="muted"><input type="checkbox" id="perm-approve" /> Valider/Ban</label>
+                <label class="muted"><input type="checkbox" id="perm-roles" /> Gérer rôles</label>
+                <label class="muted"><input type="checkbox" id="perm-words" /> Mots bannis</label>
+                <label class="muted"><input type="checkbox" id="perm-logs" /> Logs</label>
+                <button id="btn-add-role" class="sm">Créer</button>
+              </div>
+              <div id="roles-list" class="muted"></div>
+            </div>
+
+            <div id="atab-words" class="admin-sec hidden">
+              <div class="row" style="margin-bottom:10px;">
+                <input type="text" id="banned-word-input" placeholder="Mot interdit..." />
+                <button id="btn-add-word" class="sm">Ajouter</button>
+              </div>
+              <div id="banned-words-list" class="row"></div>
+            </div>
+
+            <div id="atab-logs" class="admin-sec hidden">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Action</th><th>Détails</th></tr>
+                </thead>
+                <tbody id="admin-logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- COLONNE DROITE : MEMBRES -->
+      <aside class="right-col">
+        <div class="section-label">Membres (<span id="members-count">0</span>)</div>
+        <div id="right-members-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION FLOTTANTE -->
+  <div id="dm-toast" class="toast-notif hidden"></div>
+
+  <!-- MODALE FICHE MEMBRE AU CLIC -->
+  <div id="member-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="modal-banner" class="profile-banner"></div>
+      <div style="padding:0 16px 16px; margin-top:-36px;">
+        <div class="row" style="justify-content:space-between; align-items:flex-end;">
+          <img id="modal-avatar" class="avatar-img avatar-lg" src="" alt="" />
+          <button id="btn-close-modal" class="ghost sm">Fermer</button>
+        </div>
+
+        <div style="margin-top:8px;">
+          <strong id="modal-username" style="font-size:16px;"></strong>
+          <span id="modal-presence-status" class="muted" style="margin-left:6px; font-weight:600;"></span>
+          <span id="modal-role-tag" class="tag"></span>
+          <span id="modal-ban-tag" class="tag banned hidden">Banni</span>
+        </div>
+
+        <div id="modal-bio" class="muted" style="margin-top:6px;"></div>
+        <div id="modal-ban-reason" class="muted" style="margin-top:4px; color:#f85149;"></div>
+
+        <div class="row" style="margin-top:14px;">
+          <button id="modal-dm-btn" class="sm"></button>
+          <button id="modal-ban-btn" class="danger sm hidden">Bannir</button>
+          <button id="modal-unban-btn" class="ok sm hidden">Débannir</button>
+        </div>
+
+        <div id="modal-admin-controls" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <div class="muted" style="margin-bottom:6px;">Gestion administrateur</div>
+          <div class="row">
+            <select id="modal-role-select"></select>
+            <button id="modal-approve-btn" class="ok sm">Approuver</button>
+            <button id="modal-reject-btn" class="ghost sm">Refuser</button>
+          </div>
         </div>
       </div>
-
-      <!-- Moderation & Logs View -->
-      <div id="viewMod" class="subview">
-        <div class="card">
-          <h3>Gestion des membres & rôles</h3>
-          <div id="modUsersList" class="user-list"></div>
-        </div>
-        <div class="card">
-          <h3>Journaux récents (Logs)</h3>
-          <div id="modLogsList" class="user-list"></div>
-        </div>
-      </div>
-    </main>
-
-    <!-- Right Sidebar: Online / Members -->
-    <aside class="right-panel">
-      <div>
-        <div class="section-title">En ligne</div>
-        <div id="onlineUsersList" class="user-list"></div>
-      </div>
-      <div>
-        <div class="section-title">Membres</div>
-        <div id="allUsersList" class="user-list"></div>
-      </div>
-    </aside>
+    </div>
   </div>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-    // Remplace ces valeurs si besoin par celles de ton projet Supabase
-    const SUPABASE_URL = window.SUPABASE_URL || 'https://YOUR_PROJECT.supabase.co';
-    const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'YOUR_ANON_KEY';
+    const SUPABASE_URL = 'https://sdgkdiybppvsclgakdem.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      realtime: { params: { eventsPerSecond: 15 } }
-    });
+    const FALLBACK_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="#252a36"/><circle cx="40" cy="32" r="14" fill="#6e7681"/><ellipse cx="40" cy="66" rx="24" ry="16" fill="#6e7681"/></svg>`
+    );
+
+    const CHANNEL_MSG_PREFIX = '__CH__:';
+    const IMAGE_MSG_PREFIX = '__IMG__:';
 
     let session = null;
     let me = null;
-    let channels = [];
-    let activeChannelId = null;
-    let profiles = [];
-    let onlineUserIds = new Set();
+    let perms = {};
+    let roles = [];
+    let members = [];
+    let channels = [{ id: 'general', name: 'général', locked: false }];
+    let activeChannelId = 'general';
+    let pendingChatImageFile = null;
+    let dmRequests = [];
+    let unreadByPeer = {};
+    let selectedDmPeer = null;
+    let inspectedMember = null;
     let currentView = 'chat';
-    let realtimeChannels = [];
-    let syncTimer = null;
+    let realtimeChannel = null;
+    let presenceChannel = null;
+    let onlineUserIds = new Set();
+    let toastPeerId = null;
 
-    const el = (id) => document.getElementById(id);
-
-    function showBanner(msg, type = 'error') {
-      const b = el('statusBanner');
-      if (!msg) {
-        b.style.display = 'none';
-        b.textContent = '';
-        return;
-      }
-      b.className = type === 'info' ? 'info' : '';
-      b.textContent = msg;
-      b.style.display = 'block';
-    }
-
-    function isStaff() {
-      return me && ['admin', 'moderator', 'mod'].includes((me.role || '').toLowerCase());
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    async function writeLog(action, details = '') {
-      if (!me) return;
-      try {
-        await supabase.from('audit_logs').insert({
-          actor_id: me.id,
-          action,
-          details
-        });
-      } catch (_) {
-        // Ignore si la table audit_logs n'est pas utilisée
-      }
-    }
-
-    async function loadProfiles() {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('username', { ascending: true });
-      if (error) {
-        showBanner('Erreur chargement profils : ' + error.message);
-        return;
-      }
-      profiles = data || [];
-      me = profiles.find((p) => p.id === session.user.id) || {
-        id: session.user.id,
-        username: session.user.email?.split('@')[0] || 'Utilisateur',
-        role: 'member',
-        status: 'approved',
-        is_banned: false,
-        bio: ''
-      };
-
-      if (me.is_banned || me.status === 'banned') {
-        showBanner('Votre compte est banni.');
-        setTimeout(() => supabase.auth.signOut(), 1500);
-        return;
-      }
-
-      if (me.status && me.status !== 'approved') {
-        showBanner('Votre compte est en attente de validation.');
-      }
-
-      el('myRoleBadge').textContent = me.role || 'member';
-      el('myNameLabel').textContent = me.username || '';
-      el('btnViewMod').style.display = isStaff() ? 'inline-block' : 'none';
-      el('adminChannelBox').style.display = isStaff() ? 'block' : 'none';
-
-      el('profileUsernameInput').value = me.username || '';
-      el('profileBioInput').value = me.bio || '';
-
-      renderUsersSidebars();
-      renderDmRecipients();
-      if (isStaff() && currentView === 'mod') {
-        await renderModPanel();
-      }
-    }
-
-    function renderUsersSidebars() {
-      const onlineBox = el('onlineUsersList');
-      const allBox = el('allUsersList');
-      onlineBox.innerHTML = '';
-      allBox.innerHTML = '';
-
-      const approved = profiles.filter((p) => !p.is_banned);
-      for (const p of approved) {
-        const isOnline = onlineUserIds.has(p.id) || p.id === me?.id;
-        const row = document.createElement('div');
-        row.className = 'user-row';
-        row.innerHTML = `
-          <span>${isOnline ? '<span class="dot-online"></span>' : ''}${escapeHtml(p.username || 'Membre')}</span>
-          <span style="font-size:0.72rem; color:var(--muted);">${escapeHtml(p.role || 'member')}</span>
-        `;
-        allBox.appendChild(row);
-
-        if (isOnline) {
-          onlineBox.appendChild(row.cloneNode(true));
-        }
-      }
-    }
-
+    let lastChannelsSig = '';
     async function loadChannels() {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('channels')
         .select('*')
         .order('created_at', { ascending: true });
 
       if (error) {
-        showBanner('Erreur chargement salons : ' + error.message);
+        // ex: colonne created_at absente -> on retente sans tri
+        const retry = await supabase.from('channels').select('*');
+        data = retry.data;
+        error = retry.error;
+      }
+      if (error) {
+        // on garde la liste actuelle au lieu de tout remplacer par "général"
+        setNotice('Erreur salons : ' + error.message, true);
         return;
       }
 
-      channels = data || [];
-      el('channelCount').textContent = String(channels.length);
-
-      if (!channels.length) {
-        activeChannelId = null;
-      } else if (!channels.some((c) => c.id === activeChannelId)) {
-        activeChannelId = channels[0].id;
+      const next = (data && data.length > 0) ? [...data] : [];
+      if (!next.some(c => c.id === 'general')) {
+        next.unshift({ id: 'general', name: 'général', locked: false });
       }
 
-      renderChannelsList();
-      renderActiveChannelHeaderAndComposer();
+      const sig = next.map(c => `${c.id}:${c.name}:${c.locked ? 1 : 0}`).join('|');
+      const prevActiveId = activeChannelId;
+      channels = next;
+      if (!channels.some(c => c.id === activeChannelId)) {
+        activeChannelId = channels[0]?.id || 'general';
+      }
+      const activeChanged = prevActiveId !== activeChannelId;
+
+      // rien n'a changé -> pas de re-rendu (évite le clignotement avec le polling)
+      if (sig === lastChannelsSig && !activeChanged) return;
+      lastChannelsSig = sig;
+
+      renderChannelsSidebar();
+      updateChannelComposerState();
+      if (currentView === 'admin') renderAdminChannelsTable();
+      // le salon actif a été supprimé par quelqu'un d'autre -> on recharge le tchat
+      if (activeChanged && currentView === 'chat' && me?.status === 'approved' && !me?.is_banned) {
+        await loadChat(true);
+      }
     }
 
-    function renderChannelsList() {
-      const list = el('channelList');
-      list.innerHTML = '';
+    function getActiveChannel() {
+      return channels.find(c => c.id === activeChannelId) || channels[0] || { id: 'general', name: 'général', locked: false };
+    }
 
-      for (const ch of channels) {
-        const item = document.createElement('div');
-        item.className = 'channel-item' + (ch.id === activeChannelId ? ' active' : '');
-        item.dataset.channelId = ch.id;
+    function isAdminUser() {
+      return !!(me?.role === 'admin' || perms.can_approve_users || perms.can_manage_roles || perms.can_moderate);
+    }
 
-        const lockIcon = ch.locked ? '🔒 ' : '# ';
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'channel-name';
-        nameSpan.textContent = lockIcon + ch.name;
-        nameSpan.onclick = async () => {
-          activeChannelId = ch.id;
-          renderChannelsList();
-          renderActiveChannelHeaderAndComposer();
-          await loadChat(true);
-        };
+    function isChannelLockedForMe(ch) {
+      return !!(ch && ch.locked && !isAdminUser());
+    }
 
-        item.appendChild(nameSpan);
+    function encodeMessagePayload(channelId, text, imageUrl) {
+      const chPart = `${CHANNEL_MSG_PREFIX}${channelId || 'general'}::`;
+      const imgPart = imageUrl ? `${IMAGE_MSG_PREFIX}${imageUrl}\n` : '';
+      return `${chPart}${imgPart}${text || ''}`;
+    }
 
-        if (isStaff()) {
-          const ctrl = document.createElement('div');
-          ctrl.className = 'channel-controls';
-
-          const lockBtn = document.createElement('button');
-          lockBtn.className = 'mini-btn warn';
-          lockBtn.title = ch.locked ? 'Déverrouiller le salon' : 'Verrouiller le salon';
-          lockBtn.textContent = ch.locked ? '🔓' : '🔒';
-          lockBtn.onclick = async (e) => {
-            e.stopPropagation();
-            await toggleChannelLock(ch.id, !ch.locked);
-          };
-
-          const delBtn = document.createElement('button');
-          delBtn.className = 'mini-btn danger';
-          delBtn.title = 'Supprimer le salon';
-          delBtn.textContent = '✕';
-          delBtn.onclick = async (e) => {
-            e.stopPropagation();
-            await deleteChannel(ch.id, ch.name);
-          };
-
-          ctrl.appendChild(lockBtn);
-          ctrl.appendChild(delBtn);
-          item.appendChild(ctrl);
+    function decodeMessagePayload(rawContent) {
+      let rest = typeof rawContent === 'string' ? rawContent : '';
+      if (rest.startsWith('[ANNONCE]')) {
+        return { channelId: 'general', text: rest, imageUrl: '' };
+      }
+      let channelId = 'general';
+      if (rest.startsWith(CHANNEL_MSG_PREFIX)) {
+        const afterPrefix = rest.slice(CHANNEL_MSG_PREFIX.length);
+        const sepIdx = afterPrefix.indexOf('::');
+        if (sepIdx !== -1) {
+          channelId = afterPrefix.slice(0, sepIdx) || 'general';
+          rest = afterPrefix.slice(sepIdx + 2);
         }
+      }
+      let imageUrl = '';
+      if (rest.startsWith(IMAGE_MSG_PREFIX)) {
+        const afterImg = rest.slice(IMAGE_MSG_PREFIX.length);
+        const nlIdx = afterImg.indexOf('\n');
+        if (nlIdx !== -1) {
+          imageUrl = afterImg.slice(0, nlIdx).trim();
+          rest = afterImg.slice(nlIdx + 1);
+        } else {
+          imageUrl = afterImg.trim();
+          rest = '';
+        }
+      }
+      return { channelId, text: rest, imageUrl };
+    }
 
-        list.appendChild(item);
+    function renderChannelsSidebar() {
+      const listEl = document.getElementById('channels-list');
+      const activeCh = getActiveChannel();
+      const titleEl = document.getElementById('active-channel-title');
+      if (titleEl) {
+        titleEl.innerHTML = `# ${esc(activeCh.name)} ${activeCh.locked ? '<span class="lock-pill">🔒 Verrouillé</span>' : ''}`;
+      }
+      if (!listEl) return;
+      listEl.innerHTML = channels.map(ch => {
+        const isAct = ch.id === activeCh.id;
+        return `
+          <div class="channel-row-item ${isAct ? 'active' : ''}" data-cid="${esc(ch.id)}">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"># ${esc(ch.name)}</span>
+            ${ch.locked ? '<span class="lock-pill">🔒</span>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-cid]').forEach(el => {
+        el.addEventListener('click', async () => {
+          if (me?.status !== 'approved' || me?.is_banned) return;
+          activeChannelId = el.dataset.cid;
+          renderChannelsSidebar();
+          updateChannelComposerState();
+          showView('chat');
+          await loadChat(true);
+        });
+      });
+    }
+
+    function updateChannelComposerState() {
+      const ch = getActiveChannel();
+      const lockedForMe = isChannelLockedForMe(ch);
+      const banner = document.getElementById('channel-lock-banner');
+      const inp = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('btn-send-chat');
+      const pickImgBtn = document.getElementById('btn-pick-chat-image');
+
+      if (banner) {
+        if (ch.locked) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = lockedForMe
+            ? `<span>🔒 Le salon <strong>#${esc(ch.name)}</strong> est verrouillé par un administrateur. Tu ne peux pas y envoyer de message.</span>`
+            : `<span>🔒 Le salon <strong>#${esc(ch.name)}</strong> est verrouillé pour les membres (tu peux poster en tant qu'admin).</span>`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (inp) {
+        inp.disabled = lockedForMe;
+        inp.placeholder = lockedForMe
+          ? `Salon #${ch.name} verrouillé...`
+          : `Envoyer un message dans # ${ch.name}...`;
+      }
+      if (sendBtn) sendBtn.disabled = lockedForMe;
+      if (pickImgBtn) pickImgBtn.disabled = lockedForMe;
+    }
+
+    function renderAdminChannelsTable() {
+      const tbody = document.getElementById('admin-channels-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = channels.map(ch => `
+        <tr>
+          <td><strong>#${esc(ch.name)}</strong></td>
+          <td>${ch.locked ? '<span class="tag pending">🔒 Verrouillé</span>' : '<span class="tag">Ouvert</span>'}</td>
+          <td class="row">
+            <button class="ghost sm ch-toggle-lock" data-cid="${esc(ch.id)}">${ch.locked ? 'Déverrouiller' : 'Verrouiller'}</button>
+            ${ch.id !== 'general' ? `<button class="danger sm ch-delete" data-cid="${esc(ch.id)}">Supprimer</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.ch-toggle-lock').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const cid = btn.dataset.cid;
+          const target = channels.find(c => c.id === cid);
+          if (!target) return;
+          const newLocked = !target.locked;
+          const { data: updated, error } = await supabase
+            .from('channels')
+            .update({ locked: newLocked })
+            .eq('id', cid)
+            .select();
+          if (error) return setNotice(error.message, true);
+          if (!updated || updated.length === 0) {
+            // ligne absente (ex: salon général pas encore en base) -> on la crée
+            const { error: insErr } = await supabase
+              .from('channels')
+              .insert({ id: cid, name: target.name, locked: newLocked });
+            if (insErr) {
+              return setNotice('Impossible de modifier le salon : ' + insErr.message + ' (vérifie la table channels et ses politiques RLS).', true);
+            }
+          }
+          await loadChannels();
+          setNotice(newLocked ? `Salon #${target.name} verrouillé.` : `Salon #${target.name} déverrouillé.`);
+        });
+      });
+
+      tbody.querySelectorAll('.ch-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const cid = btn.dataset.cid;
+          if (cid === 'general') return;
+          const { data: deleted, error } = await supabase
+            .from('channels')
+            .delete()
+            .eq('id', cid)
+            .select();
+          if (error) return setNotice(error.message, true);
+          if (!deleted || deleted.length === 0) {
+            return setNotice('Suppression refusée : vérifie les politiques RLS DELETE sur la table channels.', true);
+          }
+          if (activeChannelId === cid) activeChannelId = 'general';
+          await loadChannels();
+          setNotice('Salon supprimé.');
+          if (currentView === 'chat') await loadChat(true);
+        });
+      });
+    }
+
+    function isUserOnline(userId) {
+      if (!userId) return false;
+      if (session && userId === session.user.id) return true;
+      return onlineUserIds.has(userId);
+    }
+
+    function renderAvatarWithPresence(avatarUrl, userId, sizeClass = 'avatar-sm', isLarge = false) {
+      const online = isUserOnline(userId);
+      const dotClass = `presence-dot ${online ? 'online' : 'offline'} ${isLarge ? 'lg' : ''}`;
+      const title = online ? 'En ligne' : 'Hors ligne';
+      return `
+        <span class="avatar-wrap" title="${title}">
+          <img class="avatar-img ${sizeClass}" src="${esc(avatarUrl || FALLBACK_AVATAR)}" alt="" />
+          <span class="${dotClass}"></span>
+        </span>
+      `;
+    }
+
+    function bindUniversalTap(el, handler) {
+      if (!el || typeof handler !== 'function') return;
+      if (el.dataset.tapBound === '1') return;
+      el.dataset.tapBound = '1';
+
+      let lastFireAt = 0;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchMoved = false;
+
+      const invoke = (ev) => {
+        if (el.disabled) return;
+        const now = Date.now();
+        if (now - lastFireAt < 220) return;
+        lastFireAt = now;
+        try {
+          const res = handler(ev);
+          if (res && typeof res.catch === 'function') {
+            res.catch((err) => setNotice(err && err.message ? err.message : 'Erreur action', true));
+          }
+        } catch (err) {
+          setNotice(err && err.message ? err.message : 'Erreur action', true);
+        }
+      };
+
+      el.addEventListener('touchstart', (ev) => {
+        if (el.disabled) return;
+        const t = ev.touches && ev.touches[0];
+        touchStartX = t ? t.clientX : 0;
+        touchStartY = t ? t.clientY : 0;
+        touchMoved = false;
+        el.classList.add('tap-pressed');
+      }, { passive: true });
+
+      el.addEventListener('touchmove', (ev) => {
+        const t = ev.touches && ev.touches[0];
+        if (!t) return;
+        if (Math.abs(t.clientX - touchStartX) > 12 || Math.abs(t.clientY - touchStartY) > 12) {
+          touchMoved = true;
+          el.classList.remove('tap-pressed');
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchend', (ev) => {
+        el.classList.remove('tap-pressed');
+        if (touchMoved || el.disabled) return;
+        if (ev.cancelable) ev.preventDefault();
+        invoke(ev);
+      }, { passive: false });
+
+      el.addEventListener('touchcancel', () => {
+        el.classList.remove('tap-pressed');
+      }, { passive: true });
+
+      el.addEventListener('click', (ev) => {
+        if (el.disabled) return;
+        if (ev.cancelable) ev.preventDefault();
+        invoke(ev);
+      });
+    }
+
+    function wireAllButtonsForOldTablets() {
+      const staticMap = {
+        'btn-logout': async () => {
+          await supabase.auth.signOut();
+          await refreshSession();
+        },
+        'btn-nav-chat': async () => {
+          if (!me || me.status !== 'approved' || me.is_banned) return;
+          showView('chat');
+          await loadChat(true);
+        },
+        'btn-nav-dm': async () => {
+          if (!me || me.status !== 'approved' || me.is_banned) return;
+          showView('dm');
+          await loadDmRequests();
+          renderDmList();
+          if (selectedDmPeer) await loadDmThread(true);
+        },
+        'btn-nav-profile': () => {
+          if (!me || me.status !== 'approved' || me.is_banned) return;
+          syncProfileForm();
+          showView('profile');
+        },
+        'btn-toggle-admin': async () => {
+          if (!canAdmin()) return;
+          showView('admin');
+          await loadAdmin();
+        },
+        'btn-send-chat': () => sendChatMessage(),
+        'btn-send-dm': () => sendDm(),
+        'btn-mobile-members': () => {
+          const d = document.getElementById('mobile-drawer');
+          const b = document.getElementById('mobile-drawer-backdrop');
+          if (d) d.classList.remove('hidden');
+          if (b) b.classList.remove('hidden');
+        },
+        'btn-close-mobile-drawer': () => closeMobileDrawer(),
+        'btn-close-modal': () => {
+          const m = document.getElementById('member-modal');
+          if (m) m.classList.add('hidden');
+          inspectedMember = null;
+        }
+      };
+
+      Object.keys(staticMap).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) bindUniversalTap(el, staticMap[id]);
+      });
+
+      document.querySelectorAll('button').forEach((btn) => {
+        if (btn.dataset.tapBound !== '1') {
+          bindUniversalTap(btn, (ev) => {
+            if (btn.id && staticMap[btn.id]) return staticMap[btn.id](ev);
+          });
+        }
+      });
+    }
+
+    const esc = (s) => {
+      const d = document.createElement('div');
+      d.textContent = s ?? '';
+      return d.innerHTML;
+    };
+
+    const setNotice = (msg, isErr = false) => {
+      const el = document.getElementById('app-notice');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('err', !!isErr);
+      if (msg) {
+        clearTimeout(window.__nTimer);
+        window.__nTimer = setTimeout(() => setNotice(''), 4000);
+      }
+    };
+
+    function playNotifSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(980, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (_) {}
+    }
+
+    function showDmToast(senderName, previewText, peerId) {
+      toastPeerId = peerId;
+      const toast = document.getElementById('dm-toast');
+      toast.innerHTML = `
+        <div style="font-weight:600; font-size:13px; margin-bottom:2px;">Nouveau message de ${esc(senderName)}</div>
+        <div class="muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(previewText)}</div>
+      `;
+      toast.classList.remove('hidden');
+      playNotifSound();
+
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification(`Message de ${senderName}`, { body: previewText });
+      }
+
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 6000);
+    }
+
+    function updateNotifBadges() {
+      const incomingPending = dmRequests.filter(r => session && r.recipient_id === session.user.id && r.status === 'pending').length;
+      const unreadMsgs = Object.values(unreadByPeer).reduce((a, b) => a + b, 0);
+      const total = incomingPending + unreadMsgs;
+
+      const badge = document.getElementById('dm-total-badge');
+      badge.textContent = total;
+      badge.classList.toggle('hidden', total === 0);
+
+      const activeCh = getActiveChannel();
+      document.title = total > 0 ? `(${total}) Forum — # ${activeCh.name}` : `Forum — # ${activeCh.name}`;
+    }
+
+    const canAdmin = () => !!(perms.can_approve_users || perms.can_manage_roles || perms.can_manage_banned_words || perms.can_view_logs || perms.can_moderate);
+
+    function showView(name) {
+      currentView = name;
+      for (const [id, key] of [
+        ['chat-panel', 'chat'],
+        ['profile-panel', 'profile'],
+        ['dm-panel', 'dm'],
+        ['admin-panel', 'admin']
+      ]) {
+        document.getElementById(id).classList.toggle('hidden', name !== key);
+      }
+      document.getElementById('btn-nav-chat').classList.toggle('active', name === 'chat');
+      document.getElementById('btn-nav-dm').classList.toggle('active', name === 'dm');
+      document.getElementById('btn-nav-profile').classList.toggle('active', name === 'profile');
+      document.getElementById('btn-toggle-admin').classList.toggle('active', name === 'admin');
+    }
+
+    function getDmRelation(peerId) {
+      if (!session || !peerId) return null;
+      return dmRequests.find(r =>
+        (r.requester_id === session.user.id && r.recipient_id === peerId) ||
+        (r.requester_id === peerId && r.recipient_id === session.user.id)
+      ) || null;
+    }
+
+    function getAllowedDmContacts() {
+      if (!session) return [];
+      const activeIds = new Set();
+      for (const r of dmRequests) {
+        if (r.status === 'accepted' || r.status === 'pending') {
+          const otherId = r.requester_id === session.user.id ? r.recipient_id : r.requester_id;
+          activeIds.add(otherId);
+        }
+      }
+      return members.filter(m =>
+        m.id !== session.user.id &&
+        m.status === 'approved' &&
+        !m.is_banned &&
+        activeIds.has(m.id)
+      );
+    }
+
+    async function loadDmRequests() {
+      if (!session) return;
+      const { data, error } = await supabase
+        .from('dm_requests')
+        .select('*')
+        .or(`requester_id.eq.${session.user.id},recipient_id.eq.${session.user.id}`);
+      if (error) return setNotice(error.message, true);
+      dmRequests = data || [];
+      updateNotifBadges();
+      renderDmList();
+      if (currentView === 'dm' && selectedDmPeer) {
+        renderDmRequestBanner();
       }
     }
 
-    function renderActiveChannelHeaderAndComposer() {
-      const active = channels.find((c) => c.id === activeChannelId);
-      const titleEl = el('activeChannelTitle');
-      const lockBadge = el('activeChannelLockBadge');
-      const adminAct = el('activeChannelAdminActions');
-      const composer = el('composerForm');
-      const lockedBanner = el('lockedBanner');
+    async function loadRoles() {
+      const { data } = await supabase.from('roles').select('*').order('created_at');
+      roles = data || [];
+      document.getElementById('roles-list').innerHTML = roles.map(r => {
+        const list = [
+          r.can_moderate && 'modérer',
+          r.can_approve_users && 'valider/ban',
+          r.can_manage_roles && 'rôles',
+          r.can_manage_banned_words && 'mots bannis',
+          r.can_view_logs && 'logs'
+        ].filter(Boolean).join(', ') || 'aucune';
+        return `<div style="margin-bottom:4px;"><strong>${esc(r.name)}</strong> : ${list}</div>`;
+      }).join('');
+    }
 
-      if (!active) {
-        titleEl.textContent = 'Aucun salon';
-        lockBadge.style.display = 'none';
-        adminAct.style.display = 'none';
-        composer.style.display = 'none';
-        lockedBanner.style.display = 'none';
-        el('messagesBox').innerHTML = '';
-        return;
+    async function loadMembers() {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, username, role, status, bio, avatar_url, banner_url, profile_color, is_banned, ban_reason')
+        .order('username');
+      members = data || [];
+
+      const approvedVisible = members.filter(m => m.status === 'approved' && !m.is_banned);
+      const sortedApproved = [...approvedVisible].sort((a, b) => {
+        const oa = isUserOnline(a.id) ? 0 : 1;
+        const ob = isUserOnline(b.id) ? 0 : 1;
+        if (oa !== ob) return oa - ob;
+        return (a.username || '').localeCompare(b.username || '', 'fr');
+      });
+      const onlineCount = sortedApproved.filter(m => isUserOnline(m.id)).length;
+      document.getElementById('members-count').textContent = `${onlineCount} en ligne / ${sortedApproved.length}`;
+
+      document.getElementById('right-members-list').innerHTML = sortedApproved.map(m => {
+        const col = /^#[0-9a-fA-F]{6}$/.test(m.profile_color || '') ? m.profile_color : '#9aa2b1';
+        const unread = unreadByPeer[m.id] || 0;
+        const on = isUserOnline(m.id);
+        return `
+          <div class="member-row" data-mid="${m.id}">
+            ${renderAvatarWithPresence(m.avatar_url, m.id, 'avatar-sm', false)}
+            <span style="color:${col}; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${esc(m.username)}</span>
+            <span class="muted" style="font-size:11px;">${on ? 'En ligne' : 'Hors ligne'}</span>
+            ${m.role === 'admin' ? '<span class="tag">admin</span>' : ''}
+            ${unread > 0 ? `<span class="notif-badge">${unread}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const mobileList = document.getElementById('mobile-members-list');
+      const mobileCount = document.getElementById('mobile-drawer-count');
+      const mobileOnlineCount = document.getElementById('mobile-online-count');
+      if (mobileCount) mobileCount.textContent = `${onlineCount} en ligne / ${sortedApproved.length}`;
+      if (mobileOnlineCount) mobileOnlineCount.textContent = `${onlineCount}/${sortedApproved.length}`;
+      if (mobileList) {
+        mobileList.innerHTML = sortedApproved.map(m => {
+          const col = /^#[0-9a-fA-F]{6}$/.test(m.profile_color || '') ? m.profile_color : '#9aa2b1';
+          const unread = unreadByPeer[m.id] || 0;
+          const on = isUserOnline(m.id);
+          return `
+            <div class="member-row" data-mid="${m.id}">
+              ${renderAvatarWithPresence(m.avatar_url, m.id, 'avatar-sm', false)}
+              <span style="color:${col}; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${esc(m.username)}</span>
+              <span class="muted" style="font-size:11px;">${on ? 'En ligne' : 'Hors ligne'}</span>
+              ${m.role === 'admin' ? '<span class="tag">admin</span>' : ''}
+              ${unread > 0 ? `<span class="notif-badge">${unread}</span>` : ''}
+            </div>
+          `;
+        }).join('');
       }
 
-      titleEl.textContent = '# ' + active.name;
-      lockBadge.style.display = active.locked ? 'inline-block' : 'none';
+      document.querySelectorAll('.member-row').forEach(row => {
+        row.addEventListener('click', () => {
+          closeMobileDrawer();
+          openMemberModal(row.dataset.mid);
+        });
+      });
 
-      if (isStaff()) {
-        adminAct.style.display = 'flex';
-        el('btnToggleLockActive').textContent = active.locked ? 'Déverrouiller' : 'Verrouiller';
+      renderDmList();
+    }
+
+    async function openMemberModal(memberId) {
+      const m = members.find(x => x.id === memberId);
+      if (!m) return;
+      inspectedMember = m;
+
+      const bannerEl = document.getElementById('modal-banner');
+      bannerEl.style.backgroundImage = m.banner_url ? `url("${m.banner_url.replace(/"/g, '')}")` : 'none';
+      bannerEl.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(m.profile_color || '') ? m.profile_color : '#252a36';
+
+      document.getElementById('modal-avatar').src = m.avatar_url || FALLBACK_AVATAR;
+      document.getElementById('modal-username').textContent = m.username;
+      const modalOnline = isUserOnline(m.id);
+      const mpEl = document.getElementById('modal-presence-status');
+      mpEl.textContent = modalOnline ? '● En ligne' : '○ Hors ligne';
+      mpEl.style.color = modalOnline ? '#7ee787' : '#9aa2b1';
+      document.getElementById('modal-role-tag').textContent = m.role || 'member';
+      document.getElementById('modal-ban-tag').classList.toggle('hidden', !m.is_banned);
+      document.getElementById('modal-bio').textContent = m.bio || 'Aucune biographie.';
+      document.getElementById('modal-ban-reason').textContent = m.is_banned && m.ban_reason ? `Motif du ban : ${m.ban_reason}` : '';
+
+      const isSelf = session && m.id === session.user.id;
+      const dmBtn = document.getElementById('modal-dm-btn');
+      dmBtn.classList.toggle('hidden', isSelf);
+      if (!isSelf) {
+        const rel = getDmRelation(m.id);
+        if (rel?.status === 'accepted') dmBtn.textContent = 'Ouvrir le DM';
+        else if (rel?.status === 'pending' && rel.requester_id === session.user.id) dmBtn.textContent = 'Demande envoyée';
+        else if (rel?.status === 'pending' && rel.recipient_id === session.user.id) dmBtn.textContent = 'Voir la demande';
+        else dmBtn.textContent = 'Demander en DM';
+      }
+
+      const canBan = !isSelf && !!(perms.can_approve_users || perms.can_manage_roles);
+      document.getElementById('modal-ban-btn').classList.toggle('hidden', !canBan || !!m.is_banned);
+      document.getElementById('modal-unban-btn').classList.toggle('hidden', !canBan || !m.is_banned);
+
+      const adminBox = document.getElementById('modal-admin-controls');
+      if (canBan || perms.can_manage_roles) {
+        adminBox.classList.remove('hidden');
+        const sel = document.getElementById('modal-role-select');
+        sel.innerHTML = roles.map(r => `<option value="${esc(r.name)}" ${r.name === m.role ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+        sel.disabled = !perms.can_manage_roles;
+        document.getElementById('modal-approve-btn').classList.toggle('hidden', !perms.can_approve_users);
+        document.getElementById('modal-reject-btn').classList.toggle('hidden', !perms.can_approve_users);
       } else {
-        adminAct.style.display = 'none';
+        adminBox.classList.add('hidden');
       }
 
-      const canPost = !active.locked || isStaff();
-      composer.style.display = canPost ? 'flex' : 'none';
-      lockedBanner.style.display = canPost ? 'none' : 'flex';
+      if (unreadByPeer[memberId]) {
+        delete unreadByPeer[memberId];
+        updateNotifBadges();
+        await loadMembers();
+      }
+
+      document.getElementById('member-modal').classList.remove('hidden');
     }
 
-    async function createChannel() {
-      if (!isStaff()) return;
-      const raw = el('newChannelInput').value.trim().toLowerCase().replace(/\s+/g, '-');
-      if (!raw) return;
-
-      const { error } = await supabase
-        .from('channels')
-        .insert({ name: raw, locked: false });
-
-      if (error) {
-        showBanner('Impossible de créer le salon : ' + error.message);
-        return;
-      }
-
-      el('newChannelInput').value = '';
-      await writeLog('create_channel', raw);
-      await loadChannels();
+    function parseAnnouncement(content) {
+      if (typeof content !== 'string' || !content.startsWith('[ANNONCE]')) return null;
+      const body = content.replace(/^\[ANNONCE\]\s*/, '');
+      let kind = 'info';
+      if (/banni|ban/i.test(body)) kind = 'ban';
+      else if (/rejoint|approuvé|accepté/i.test(body)) kind = 'join';
+      return { body, kind };
     }
 
-    async function toggleChannelLock(channelId, nextLocked) {
-      if (!isStaff()) return;
-      const { error } = await supabase
-        .from('channels')
-        .update({ locked: nextLocked })
-        .eq('id', channelId);
-
-      if (error) {
-        showBanner('Erreur verrouillage salon : ' + error.message);
-        return;
+    async function postSystemAnnouncement(text) {
+      const msg = `[ANNONCE] ${text}`;
+      try {
+        if (session) {
+          const since = new Date(Date.now() - 30000).toISOString();
+          const { data: dup } = await supabase
+            .from('chat_messages')
+            .select('id')
+            .eq('content', msg)
+            .gte('created_at', since)
+            .limit(1);
+          if (dup && dup.length > 0) {
+            // déjà annoncé par un autre client/admin il y a quelques secondes
+            if (me?.status === 'approved' && !me?.is_banned) await loadChat(true);
+            return;
+          }
+        }
+      } catch (_) {}
+      try {
+        if (session) {
+          await supabase.from('chat_messages').insert({ author_id: session.user.id, content: msg });
+        }
+      } catch (_) {}
+      try {
+        if (session) {
+          await supabase.from('audit_logs').insert({ action: 'announcement', details: text });
+        }
+      } catch (_) {}
+      if (!window.__localAnnouncements) window.__localAnnouncements = [];
+      window.__localAnnouncements.push({
+        id: 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        content: msg,
+        created_at: new Date().toISOString()
+      });
+      if (me?.status === 'approved' && !me?.is_banned) {
+        await loadChat(true);
       }
-
-      await writeLog(nextLocked ? 'lock_channel' : 'unlock_channel', String(channelId));
-      await loadChannels();
-    }
-
-    async function deleteChannel(channelId, channelName) {
-      if (!isStaff()) return;
-      if (!confirm(`Supprimer définitivement le salon #${channelName} ?`)) return;
-
-      const { error } = await supabase
-        .from('channels')
-        .delete()
-        .eq('id', channelId);
-
-      if (error) {
-        showBanner('Erreur suppression salon : ' + error.message);
-        return;
-      }
-
-      if (activeChannelId === channelId) {
-        activeChannelId = null;
-      }
-      await writeLog('delete_channel', channelName);
-      await loadChannels();
-      await loadChat(true);
     }
 
     async function loadChat(forceScroll = false) {
-      if (!activeChannelId) return;
-      const box = el('messagesBox');
-      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('*')
-        .eq('channel_id', activeChannelId)
+        .select('id, content, created_at, author_id, profiles(id, username, role, avatar_url, profile_color, is_banned)')
         .order('created_at', { ascending: true })
-        .limit(120);
+        .limit(150);
 
       if (error) {
-        showBanner('Erreur chargement messages : ' + error.message);
+        setNotice('Erreur synchro salon : ' + error.message, true);
         return;
       }
 
-      const byId = new Map(profiles.map((p) => [p.id, p]));
-      box.innerHTML = '';
+      const feed = document.getElementById('chat-feed');
+      if (!feed) return;
 
-      for (const m of data || []) {
-        const author = byId.get(m.user_id)?.username || m.author_name || 'Membre';
-        const role = byId.get(m.user_id)?.role || '';
-        const div = document.createElement('div');
-        div.className = 'msg';
-
-        const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-        let attachHtml = '';
-        if (m.attachment_url) {
-          const isImg = /\.(png|jpe?g|gif|webp)(\?|$)/i.test(m.attachment_url);
-          attachHtml = isImg
-            ? `<div class="msg-attachment"><img src="${escapeHtml(m.attachment_url)}" alt="pièce jointe" /></div>`
-            : `<div class="msg-attachment"><a href="${escapeHtml(m.attachment_url)}" target="_blank" rel="noopener noreferrer">Pièce jointe</a></div>`;
+      const activeCh = getActiveChannel();
+      const rawMerged = [...(data || [])];
+      if (window.__localAnnouncements && window.__localAnnouncements.length > 0) {
+        const existingBodies = new Set(rawMerged.map(x => x.content));
+        for (const loc of window.__localAnnouncements) {
+          if (!existingBodies.has(loc.content)) rawMerged.push(loc);
         }
-
-        const delBtnHtml = (isStaff() || m.user_id === me?.id)
-          ? `<button class="mini-btn danger" data-del-msg="${m.id}">Suppr.</button>`
-          : '';
-
-        div.innerHTML = `
-          <div class="msg-head">
-            <span><span class="msg-author">${escapeHtml(author)}</span> ${role ? `<span style="font-size:0.72rem; color:#93c5fd;">[${escapeHtml(role)}]</span>` : ''}</span>
-            <span style="display:flex; align-items:center; gap:6px;">${timeStr} ${delBtnHtml}</span>
-          </div>
-          <div class="msg-body">${escapeHtml(m.content || '')}</div>
-          ${attachHtml}
-        `;
-
-        const delBtn = div.querySelector('[data-del-msg]');
-        if (delBtn) {
-          delBtn.onclick = async () => {
-            await supabase.from('chat_messages').delete().eq('id', m.id);
-            await loadChat(false);
-          };
-        }
-
-        box.appendChild(div);
       }
 
-      if (forceScroll || wasNearBottom) {
-        box.scrollTop = box.scrollHeight;
-      }
-    }
-
-    async function sendMessage(e) {
-      e.preventDefault();
-      const active = channels.find((c) => c.id === activeChannelId);
-      if (!active) return;
-      if (active.locked && !isStaff()) {
-        showBanner('Ce salon est verrouillé.');
-        return;
-      }
-
-      const content = el('messageInput').value.trim();
-      const file = el('fileInput').files?.[0];
-      if (!content && !file) return;
-
-      let attachmentUrl = null;
-      if (file) {
-        const safeName = `${me.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-        const { error: upErr } = await supabase.storage
-          .from('attachments')
-          .upload(safeName, file, { upsert: false });
-
-        if (upErr) {
-          showBanner('Erreur upload fichier : ' + upErr.message);
-          return;
-        }
-        const { data: pub } = supabase.storage.from('attachments').getPublicUrl(safeName);
-        attachmentUrl = pub?.publicUrl || null;
-      }
-
-      const { error } = await supabase.from('chat_messages').insert({
-        channel_id: active.id,
-        user_id: me.id,
-        author_name: me.username,
-        content: content || '',
-        attachment_url: attachmentUrl
+      const merged = rawMerged.filter(msg => {
+        const ann = parseAnnouncement(msg.content);
+        if (ann) return activeCh.id === 'general';
+        const decoded = decodeMessagePayload(msg.content);
+        return decoded.channelId === activeCh.id;
       });
 
-      if (error) {
-        showBanner('Erreur envoi message : ' + error.message);
+      const nextSig = `${activeCh.id}::` + merged.map(m => `${m.id}:${m.content}:${m.profiles?.username || ''}:${m.profiles?.profile_color || ''}`).join('||');
+      const isNearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 80;
+
+      if (feed.dataset.lastChatSig === nextSig && !forceScroll) {
+        return;
+      }
+      feed.dataset.lastChatSig = nextSig;
+
+      if (merged.length === 0) {
+        feed.innerHTML = `<div class="muted">Aucun message pour l’instant dans # ${esc(activeCh.name)}.</div>`;
         return;
       }
 
-      el('messageInput').value = '';
-      el('fileInput').value = '';
-      await loadChat(true);
+      feed.innerHTML = merged.map(msg => {
+        const ann = parseAnnouncement(msg.content);
+        const timeStr = new Date(msg.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        if (ann) {
+          return `
+            <div class="system-announcement ${ann.kind}">
+              <span>📢</span>
+              <span style="flex:1;">${esc(ann.body)}</span>
+              <span class="muted">${timeStr}</span>
+            </div>
+          `;
+        }
+        const decoded = decodeMessagePayload(msg.content);
+        const p = msg.profiles || members.find(m => m.id === msg.author_id) || null;
+        const col = /^#[0-9a-fA-F]{6}$/.test(p?.profile_color || '') ? p.profile_color : '#eceff4';
+        const canDel = session && (session.user.id === msg.author_id || perms.can_moderate);
+        const safeImgSrc = /^https?:\/\//i.test(decoded.imageUrl) ? decoded.imageUrl : '';
+        return `
+          <div class="chat-line">
+            <img class="avatar-img" src="${esc(p?.avatar_url || FALLBACK_AVATAR)}" alt="" style="cursor:pointer;" data-mid="${msg.author_id}" />
+            <div style="min-width:0; flex:1;">
+              <div class="row" style="gap:6px;">
+                <strong style="color:${col}; cursor:pointer;" data-mid="${msg.author_id}">${esc(p?.username || 'Membre')}</strong>
+                <span class="tag">${esc(p?.role || '')}</span>
+                <span class="muted">${timeStr}</span>
+              </div>
+              ${decoded.text ? `<div style="margin-top:2px; white-space:pre-wrap; word-break:break-word;">${esc(decoded.text)}</div>` : ''}
+              ${safeImgSrc ? `<img class="chat-image-attachment" src="${esc(safeImgSrc)}" alt="Image jointe" data-img-url="${esc(safeImgSrc)}" />` : ''}
+            </div>
+            ${canDel ? `<button class="danger sm msg-actions del-chat-btn" data-id="${msg.id}">Suppr.</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      if (forceScroll || isNearBottom || !feed.dataset.hadInitialScroll) {
+        feed.scrollTop = feed.scrollHeight;
+        feed.dataset.hadInitialScroll = '1';
+      }
+
+      feed.querySelectorAll('[data-mid]').forEach(el => {
+        el.addEventListener('click', () => openMemberModal(el.dataset.mid));
+      });
+      feed.querySelectorAll('[data-img-url]').forEach(imgEl => {
+        imgEl.addEventListener('click', () => {
+          window.open(imgEl.dataset.imgUrl, '_blank', 'noopener,noreferrer');
+        });
+      });
+      feed.querySelectorAll('.del-chat-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetMsg = (data || []).find(x => Number(x.id) === Number(btn.dataset.id));
+          const authorName = targetMsg?.profiles?.username || 'un membre';
+          const { error: delErr } = await supabase.from('chat_messages').delete().eq('id', Number(btn.dataset.id));
+          if (delErr) return setNotice(delErr.message, true);
+          await postSystemAnnouncement(`Un message de ${authorName} a été supprimé par ${me?.username || 'un administrateur'}.`);
+          await loadChat(true);
+        });
+      });
     }
 
-    // DMs
-    function renderDmRecipients() {
-      const sel = el('dmRecipientSelect');
-      const prev = sel.value;
-      sel.innerHTML = '';
-      for (const p of profiles) {
-        if (p.id === me?.id || p.is_banned) continue;
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.username || p.id;
-        sel.appendChild(opt);
+    function renderDmList() {
+      const contacts = getAllowedDmContacts();
+
+      const incoming = dmRequests.filter(r => session && r.recipient_id === session.user.id && r.status === 'pending');
+      const reqSection = document.getElementById('dm-requests-section');
+      if (incoming.length > 0) {
+        reqSection.classList.remove('hidden');
+        document.getElementById('dm-requests-list').innerHTML = incoming.map(r => {
+          const u = members.find(m => m.id === r.requester_id);
+          if (!u) return '';
+          return `
+            <div class="member-row ${selectedDmPeer?.id === u.id ? 'channel-active-row' : ''}" data-uid="${u.id}">
+              <img class="avatar-img avatar-sm" src="${esc(u.avatar_url || FALLBACK_AVATAR)}" alt="" />
+              <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(u.username)}</span>
+              <span class="tag pending">Demande</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        reqSection.classList.add('hidden');
       }
-      if (prev && [...sel.options].some((o) => o.value === prev)) {
-        sel.value = prev;
-      }
+
+      document.getElementById('dm-members-list').innerHTML = contacts.map(u => {
+        const unread = unreadByPeer[u.id] || 0;
+        const rel = getDmRelation(u.id);
+        const statusTag = rel?.status === 'pending' && rel.requester_id === session.user.id
+          ? '<span class="tag pending">En attente</span>'
+          : '';
+        const senderAlert = unread > 0
+          ? `<span class="dm-sender-alert">● ${unread} nouveau${unread > 1 ? 'x' : ''}</span>`
+          : '';
+        const on = isUserOnline(u.id);
+        return `
+          <div class="member-row ${selectedDmPeer?.id === u.id ? 'channel-active-row' : ''} ${unread > 0 ? 'has-unread' : ''}" data-uid="${u.id}">
+            ${renderAvatarWithPresence(u.avatar_url, u.id, 'avatar-sm', false)}
+            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:${unread > 0 ? '700' : '400'};">${esc(u.username)}</span>
+            <span class="muted" style="font-size:11px; color:${on ? '#7ee787' : '#9aa2b1'};">${on ? 'En ligne' : 'Hors ligne'}</span>
+            ${senderAlert}
+            ${statusTag}
+          </div>
+        `;
+      }).join('') || '<div class="muted">Aucune demande ou discussion active. Clique sur un membre à droite pour envoyer une demande.</div>';
+
+      document.querySelectorAll('#dm-panel [data-uid]').forEach(el => {
+        el.addEventListener('click', async () => {
+          selectedDmPeer = members.find(x => x.id === el.dataset.uid) || null;
+          if (selectedDmPeer) {
+            delete unreadByPeer[selectedDmPeer.id];
+            updateNotifBadges();
+          }
+          renderDmList();
+          await loadDmThread(true);
+        });
+      });
     }
 
-    async function loadDms() {
-      const peerId = el('dmRecipientSelect').value;
-      const box = el('dmMessagesBox');
-      if (!peerId || !me) {
-        box.innerHTML = '<div style="color:var(--muted);">Sélectionne un destinataire.</div>';
+    function renderDmRequestBanner() {
+      const banner = document.getElementById('dm-request-banner');
+      const composerWrap = document.getElementById('dm-composer-wrap');
+      const input = document.getElementById('dm-input');
+      const btn = document.getElementById('btn-send-dm');
+
+      if (!selectedDmPeer || !session) {
+        banner.classList.add('hidden');
+        composerWrap.classList.add('hidden');
         return;
       }
+
+      const rel = getDmRelation(selectedDmPeer.id);
+
+      if (!rel) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <span>Envoie une demande de discussion à <strong>${esc(selectedDmPeer.username)}</strong>.</span>
+          <button id="btn-send-dm-invite" class="sm">Demander en DM</button>
+        `;
+        composerWrap.classList.remove('hidden');
+        input.disabled = false;
+        input.placeholder = `Message d'invitation pour ${selectedDmPeer.username} (optionnel)...`;
+        btn.disabled = false;
+        btn.textContent = 'Envoyer demande';
+
+        document.getElementById('btn-send-dm-invite').addEventListener('click', async () => {
+          await createDmRequest(selectedDmPeer.id, '');
+        });
+        return;
+      }
+
+      if (rel.status === 'pending') {
+        if (rel.recipient_id === session.user.id) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `
+            <span><strong>${esc(selectedDmPeer.username)}</strong> souhaite discuter avec toi en privé.</span>
+            <div class="row">
+              <button id="btn-accept-dm-req" class="ok sm">Accepter</button>
+              <button id="btn-reject-dm-req" class="danger sm">Refuser</button>
+            </div>
+          `;
+          composerWrap.classList.add('hidden');
+
+          document.getElementById('btn-accept-dm-req').addEventListener('click', async () => {
+            const { data: updatedRows, error } = await supabase
+              .from('dm_requests')
+              .update({ status: 'accepted', updated_at: new Date().toISOString() })
+              .eq('id', rel.id)
+              .select();
+            if (error) return setNotice(error.message, true);
+            if (!updatedRows || updatedRows.length === 0) {
+              return setNotice("Impossible d'accepter : vérifie la politique RLS UPDATE sur dm_requests.", true);
+            }
+            setNotice('Demande de DM acceptée.');
+            await loadDmRequests();
+            if (session) {
+              const { data: existingDms } = await supabase
+                .from('direct_messages')
+                .select('id')
+                .eq('recipient_id', session.user.id)
+                .limit(50);
+              window.__seenDmIds = new Set((existingDms || []).map(x => x.id));
+            }
+            await loadDmThread(true);
+          });
+
+          document.getElementById('btn-reject-dm-req').addEventListener('click', async () => {
+            const { data: updatedRows, error } = await supabase
+              .from('dm_requests')
+              .update({ status: 'rejected', updated_at: new Date().toISOString() })
+              .eq('id', rel.id)
+              .select();
+            if (error) return setNotice(error.message, true);
+            if (!updatedRows || updatedRows.length === 0) {
+              return setNotice("Impossible de refuser : vérifie la politique RLS UPDATE sur dm_requests.", true);
+            }
+            setNotice('Demande de DM refusée.');
+            await loadDmRequests();
+            await loadDmThread(true);
+          });
+        } else {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `<span>Demande envoyée. En attente que <strong>${esc(selectedDmPeer.username)}</strong> accepte la discussion.</span>`;
+          composerWrap.classList.add('hidden');
+        }
+        return;
+      }
+
+      if (rel.status === 'rejected') {
+        banner.classList.remove('hidden');
+        if (rel.recipient_id === session.user.id) {
+          banner.innerHTML = `
+            <span>Tu as refusé la demande de <strong>${esc(selectedDmPeer.username)}</strong>.</span>
+            <button id="btn-reaccept-dm-req" class="ghost sm">Autoriser finalement</button>
+          `;
+          document.getElementById('btn-reaccept-dm-req').addEventListener('click', async () => {
+            const { error } = await supabase
+              .from('dm_requests')
+              .update({ status: 'accepted', updated_at: new Date().toISOString() })
+              .eq('id', rel.id);
+            if (error) return setNotice(error.message, true);
+            await loadDmRequests();
+            await loadDmThread(true);
+          });
+        } else {
+          banner.innerHTML = `<span><strong>${esc(selectedDmPeer.username)}</strong> a refusé ta demande de message privé.</span>`;
+        }
+        composerWrap.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.add('hidden');
+      composerWrap.classList.remove('hidden');
+      input.disabled = false;
+      input.placeholder = 'Écrire un message privé...';
+      btn.disabled = false;
+      btn.textContent = 'Envoyer';
+    }
+
+    async function createDmRequest(peerId, firstMessage = '') {
+      if (!session || !peerId) return;
+      const existing = getDmRelation(peerId);
+      if (existing) return existing;
+
+      const { data: newReq, error: reqErr } = await supabase
+        .from('dm_requests')
+        .insert({
+          requester_id: session.user.id,
+          recipient_id: peerId,
+          status: 'pending'
+        })
+        .select()
+        .single();
+      if (reqErr) {
+        setNotice(reqErr.message, true);
+        return null;
+      }
+
+      dmRequests = [...dmRequests.filter(r => r.id !== newReq.id), newReq];
+
+      if (firstMessage && firstMessage.trim()) {
+        const { error: msgErr } = await supabase.from('direct_messages').insert({
+          sender_id: session.user.id,
+          recipient_id: peerId,
+          content: firstMessage.trim()
+        });
+        if (msgErr) {
+          setNotice(msgErr.message, true);
+        }
+      }
+
+      setNotice('Demande de DM envoyée.');
+      await loadDmRequests();
+      await loadDmThread(true);
+      return newReq;
+    }
+
+    async function loadDmThread(forceScroll = false) {
+      if (!selectedDmPeer || !session) return;
+      delete unreadByPeer[selectedDmPeer.id];
+      updateNotifBadges();
+
+      const peerOnline = isUserOnline(selectedDmPeer.id);
+      document.getElementById('dm-peer-header').innerHTML =
+        `Message privé — ${esc(selectedDmPeer.username)} <span class="muted" style="margin-left:6px; color:${peerOnline ? '#7ee787' : '#9aa2b1'};">${peerOnline ? '● En ligne' : '○ Hors ligne'}</span>`;
+      renderDmRequestBanner();
 
       const { data, error } = await supabase
         .from('direct_messages')
-        .select('*')
-        .or(`and(sender_id.eq.${me.id},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me.id})`)
-        .order('created_at', { ascending: true })
-        .limit(100);
+        .select('id, sender_id, recipient_id, content, created_at')
+        .or(`and(sender_id.eq.${session.user.id},recipient_id.eq.${selectedDmPeer.id}),and(sender_id.eq.${selectedDmPeer.id},recipient_id.eq.${session.user.id})`)
+        .order('created_at', { ascending: true });
 
       if (error) {
-        box.innerHTML = `<div style="color:#fca5a5;">${escapeHtml(error.message)}</div>`;
+        setNotice('Erreur synchro DM : ' + error.message, true);
         return;
       }
 
-      const byId = new Map(profiles.map((p) => [p.id, p.username]));
-      box.innerHTML = (data || []).map((m) => `
-        <div class="msg">
-          <div class="msg-head">
-            <span class="msg-author">${escapeHtml(byId.get(m.sender_id) || 'Utilisateur')}</span>
-            <span>${m.created_at ? new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+      const thread = document.getElementById('dm-thread');
+      const sig = `${selectedDmPeer.id}::` + (data || []).map(x => `${x.id}:${x.content}`).join('|');
+      if (thread.dataset.lastSig === sig && !forceScroll) return;
+      thread.dataset.lastSig = sig;
+      thread.innerHTML = (data || []).map(m => {
+        const mine = m.sender_id === session.user.id;
+        return `
+          <div class="dm-bubble ${mine ? 'mine' : ''}">
+            <div class="muted">${mine ? 'Moi' : esc(selectedDmPeer.username)} · ${new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
+            <div style="margin-top:2px; white-space:pre-wrap;">${esc(m.content)}</div>
           </div>
-          <div class="msg-body">${escapeHtml(m.content)}</div>
-        </div>
-      `).join('') || '<div style="color:var(--muted);">Aucun message privé pour le moment.</div>';
+        `;
+      }).join('') || '<div class="muted">Début de la conversation.</div>';
+      thread.scrollTop = thread.scrollHeight;
     }
 
-    async function sendDm() {
-      const peerId = el('dmRecipientSelect').value;
-      const content = el('dmInput').value.trim();
-      if (!peerId || !content) return;
-      const { error } = await supabase.from('direct_messages').insert({
-        sender_id: me.id,
-        recipient_id: peerId,
-        content
-      });
-      if (error) {
-        showBanner('Erreur DM : ' + error.message);
-        return;
+    async function loadAdmin() {
+      await loadMembers();
+      renderAdminChannelsTable();
+
+      const pendingUsers = members.filter(u => u.status === 'pending');
+      const pBadge = document.getElementById('admin-pending-badge');
+      if (pBadge) {
+        pBadge.textContent = pendingUsers.length;
+        pBadge.classList.toggle('hidden', pendingUsers.length === 0);
       }
-      el('dmInput').value = '';
-      await loadDms();
-    }
 
-    // Profile
-    async function saveProfile() {
-      const username = el('profileUsernameInput').value.trim();
-      const bio = el('profileBioInput').value.trim();
-      if (!username) return;
+      const pendingTbody = document.getElementById('admin-pending-tbody');
+      if (pendingTbody) {
+        pendingTbody.innerHTML = pendingUsers.map(u => `
+          <tr>
+            <td>
+              <div class="row" style="gap:6px; cursor:pointer;" data-open-mid="${u.id}">
+                <img class="avatar-img avatar-sm" src="${esc(u.avatar_url || FALLBACK_AVATAR)}" alt="" />
+                <strong>${esc(u.username)}</strong>
+              </div>
+            </td>
+            <td><span class="tag pending">En attente</span></td>
+            <td class="row">
+              ${perms.can_approve_users ? `
+                <button class="ok sm p-decide" data-uid="${u.id}" data-uname="${esc(u.username)}" data-st="approved">Accepter</button>
+                <button class="danger sm p-decide" data-uid="${u.id}" data-uname="${esc(u.username)}" data-st="rejected">Refuser</button>
+              ` : '<span class="muted">Permission requise</span>'}
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="3" class="muted">Aucun membre en attente d’acceptation.</td></tr>';
 
-      const { error } = await supabase
-        .from('profiles')
-        .update({ username, bio })
-        .eq('id', me.id);
-
-      if (error) {
-        showBanner('Erreur mise à jour profil : ' + error.message);
-        return;
-      }
-      showBanner('Profil enregistré.', 'info');
-      await loadProfiles();
-    }
-
-    // Moderation
-    async function renderModPanel() {
-      if (!isStaff()) return;
-      const uBox = el('modUsersList');
-      uBox.innerHTML = '';
-
-      for (const p of profiles) {
-        const row = document.createElement('div');
-        row.className = 'user-row';
-
-        const sel = document.createElement('select');
-        sel.style.width = '120px';
-        ['member', 'moderator', 'admin'].forEach((r) => {
-          const opt = document.createElement('option');
-          opt.value = r;
-          opt.textContent = r;
-          if ((p.role || 'member') === r) opt.selected = true;
-          sel.appendChild(opt);
+        pendingTbody.querySelectorAll('[data-open-mid]').forEach(el => {
+          el.addEventListener('click', () => openMemberModal(el.dataset.openMid));
         });
-        sel.onchange = async () => {
-          await supabase.from('profiles').update({ role: sel.value }).eq('id', p.id);
-          await writeLog('change_role', `${p.username} -> ${sel.value}`);
-          await loadProfiles();
-        };
 
-        const banBtn = document.createElement('button');
-        banBtn.className = 'mini-btn ' + (p.is_banned ? 'primary' : 'danger');
-        banBtn.textContent = p.is_banned ? 'Débannir' : 'Bannir';
-        banBtn.onclick = async () => {
-          await supabase.from('profiles').update({ is_banned: !p.is_banned }).eq('id', p.id);
-          await writeLog(!p.is_banned ? 'ban_user' : 'unban_user', p.username || p.id);
-          await loadProfiles();
-        };
-
-        row.innerHTML = `<span><strong>${escapeHtml(p.username || p.id)}</strong> (${escapeHtml(p.status || 'approved')})</span>`;
-        const right = document.createElement('div');
-        right.style.display = 'flex';
-        right.style.gap = '6px';
-        right.appendChild(sel);
-        right.appendChild(banBtn);
-        row.appendChild(right);
-        uBox.appendChild(row);
+        pendingTbody.querySelectorAll('.p-decide').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const st = btn.dataset.st;
+            const uname = btn.dataset.uname;
+            const { error } = await supabase.from('profiles').update({ status: st }).eq('id', btn.dataset.uid);
+            if (error) return setNotice(error.message, true);
+            if (st === 'approved') {
+              await postSystemAnnouncement(`${uname} a rejoint le forum !`);
+              setNotice(`${uname} accepté.`);
+            } else {
+              setNotice(`${uname} refusé.`);
+            }
+            await loadAdmin();
+          });
+        });
       }
 
-      const lBox = el('modLogsList');
-      try {
-        const { data: logs } = await supabase
-          .from('audit_logs')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(30);
-        const byId = new Map(profiles.map((p) => [p.id, p.username]));
-        lBox.innerHTML = (logs || []).map((l) => `
-          <div class="user-row">
-            <span><strong>${escapeHtml(byId.get(l.actor_id) || l.actor_id || 'Système')}</strong> — ${escapeHtml(l.action)} ${l.details ? `(${escapeHtml(l.details)})` : ''}</span>
-            <span style="font-size:0.72rem; color:var(--muted);">${l.created_at ? new Date(l.created_at).toLocaleTimeString('fr-FR') : ''}</span>
-          </div>
-        `).join('') || '<div style="color:var(--muted);">Aucun log.</div>';
-      } catch (_) {
-        lBox.innerHTML = '<div style="color:var(--muted);">Logs indisponibles.</div>';
+      const tbody = document.getElementById('admin-users-tbody');
+      tbody.innerHTML = members.map(u => {
+        const isSelf = session && u.id === session.user.id;
+        return `
+          <tr>
+            <td>
+              <div class="row" style="gap:6px; cursor:pointer;" data-open-mid="${u.id}">
+                <img class="avatar-img avatar-sm" src="${esc(u.avatar_url || FALLBACK_AVATAR)}" alt="" />
+                <strong>${esc(u.username)}</strong>
+              </div>
+            </td>
+            <td><span class="tag ${u.status}">${esc(u.status)}</span></td>
+            <td>${u.is_banned ? `<span class="tag banned">Banni</span>` : '<span class="muted">Non</span>'}</td>
+            <td class="row">
+              ${perms.can_approve_users ? `
+                <button class="ok sm a-status" data-uid="${u.id}" data-st="approved">Approuver</button>
+                <button class="ghost sm a-status" data-uid="${u.id}" data-st="rejected">Refuser</button>
+              ` : '-'}
+            </td>
+            <td>
+              ${perms.can_manage_roles ? `
+                <select class="a-role" data-uid="${u.id}">
+                  ${roles.map(r => `<option value="${esc(r.name)}" ${r.name === u.role ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
+                </select>
+              ` : esc(u.role)}
+            </td>
+            <td class="row">
+              ${!isSelf && (perms.can_approve_users || perms.can_manage_roles) ? (
+                u.is_banned
+                  ? `<button class="ok sm a-ban" data-uid="${u.id}" data-ban="0">Débannir</button>`
+                  : `<button class="danger sm a-ban" data-uid="${u.id}" data-ban="1">Bannir</button>`
+              ) : '-'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-open-mid]').forEach(el => el.addEventListener('click', () => openMemberModal(el.dataset.openMid)));
+
+      tbody.querySelectorAll('.a-status').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const target = members.find(x => x.id === btn.dataset.uid);
+          const { error } = await supabase.from('profiles').update({ status: btn.dataset.st }).eq('id', btn.dataset.uid);
+          if (error) return setNotice(error.message, true);
+          if (btn.dataset.st === 'approved' && target) {
+            await postSystemAnnouncement(`${target.username} a rejoint le forum !`);
+          }
+          setNotice('Statut mis à jour.');
+          await loadAdmin();
+        });
+      });
+
+      tbody.querySelectorAll('.a-role').forEach(sel => {
+        sel.addEventListener('change', async () => {
+          const { error } = await supabase.from('profiles').update({ role: sel.value }).eq('id', sel.dataset.uid);
+          if (error) return setNotice(error.message, true);
+          setNotice('Rôle mis à jour.');
+          await refreshSession(true);
+          await loadAdmin();
+        });
+      });
+
+      tbody.querySelectorAll('.a-ban').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const target = members.find(x => x.id === btn.dataset.uid);
+          const ban = btn.dataset.ban === '1';
+          const reason = ban ? (prompt('Motif du bannissement (optionnel) :') || '') : '';
+          const { error } = await supabase.from('profiles').update({ is_banned: ban, ban_reason: reason }).eq('id', btn.dataset.uid);
+          if (error) return setNotice(error.message, true);
+          if (ban && target) {
+            await postSystemAnnouncement(`${target.username} a été banni${reason ? ` (${reason})` : ''}.`);
+          } else if (!ban && target) {
+            await postSystemAnnouncement(`${target.username} a été débanni.`);
+          }
+          setNotice(ban ? 'Membre banni.' : 'Membre débanni.');
+          await loadAdmin();
+        });
+      });
+
+      if (perms.can_manage_banned_words) {
+        const { data: words } = await supabase.from('banned_words').select('*').order('word');
+        document.getElementById('banned-words-list').innerHTML = (words || []).map(w => `
+          <span class="tag">${esc(w.word)} <a href="#" class="del-w" data-wid="${w.id}" style="color:#f85149; text-decoration:none; margin-left:4px;">×</a></span>
+        `).join('') || '<span class="muted">Aucun mot banni.</span>';
+
+        document.querySelectorAll('.del-w').forEach(a => {
+          a.addEventListener('click', async (e) => {
+            e.preventDefault();
+            await supabase.from('banned_words').delete().eq('id', Number(a.dataset.wid));
+            await loadAdmin();
+          });
+        });
+      }
+
+      if (perms.can_view_logs) {
+        const { data: logs } = await supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50);
+        document.getElementById('admin-logs-tbody').innerHTML = (logs || []).map(l => `
+          <tr>
+            <td class="muted">${new Date(l.created_at).toLocaleString('fr-FR')}</td>
+            <td><strong>${esc(l.action)}</strong></td>
+            <td>${esc(l.details)}</td>
+          </tr>
+        `).join('');
       }
     }
 
-    // Navigation views
-    function switchView(viewName) {
-      currentView = viewName;
-      for (const id of ['viewChat', 'viewDm', 'viewProfile', 'viewMod']) {
-        el(id).classList.remove('active');
+    function syncProfileForm() {
+      if (!me) return;
+      document.getElementById('me-mini-avatar').src = me.avatar_url || FALLBACK_AVATAR;
+      document.getElementById('me-mini-name').textContent = me.username || '';
+      document.getElementById('me-mini-role').textContent = me.is_banned ? 'Banni' : (me.role || '');
+
+      document.getElementById('prof-username').value = me.username || '';
+      document.getElementById('prof-bio').value = me.bio || '';
+      document.getElementById('prof-color').value = me.profile_color || '#5865f2';
+      document.getElementById('prof-avatar-url').value = me.avatar_url || '';
+      document.getElementById('prof-banner-url').value = me.banner_url || '';
+
+      document.getElementById('preview-username').textContent = me.username || '';
+      document.getElementById('preview-role-tag').textContent = me.role || '';
+      document.getElementById('preview-bio').textContent = me.bio || 'Aucune biographie.';
+      document.getElementById('preview-avatar').src = me.avatar_url || FALLBACK_AVATAR;
+      const b = document.getElementById('preview-banner');
+      b.style.backgroundImage = me.banner_url ? `url("${me.banner_url.replace(/"/g, '')}")` : 'none';
+      b.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(me.profile_color || '') ? me.profile_color : '#252a36';
+    }
+
+    function startPresenceTracking() {
+      if (presenceChannel) {
+        supabase.removeChannel(presenceChannel);
+        presenceChannel = null;
       }
-      if (viewName === 'chat') {
-        el('viewChat').classList.add('active');
-        loadChat(true);
-      } else if (viewName === 'dm') {
-        el('viewDm').classList.add('active');
-        loadDms();
-      } else if (viewName === 'profile') {
-        el('viewProfile').classList.add('active');
-      } else if (viewName === 'mod' && isStaff()) {
-        el('viewMod').classList.add('active');
-        renderModPanel();
+      if (!session || !me) return;
+
+      onlineUserIds = new Set([session.user.id]);
+
+      presenceChannel = supabase.channel('forum-online-presence', {
+        config: { presence: { key: session.user.id } }
+      });
+
+      const syncPresence = () => {
+        const state = presenceChannel.presenceState();
+        const active = new Set();
+        if (session?.user?.id) active.add(session.user.id);
+        for (const key of Object.keys(state || {})) {
+          active.add(key);
+        }
+        onlineUserIds = active;
+        if (me?.status === 'approved' && !me?.is_banned) {
+          loadMembers().catch(() => {});
+          if (currentView === 'dm' && selectedDmPeer) {
+            document.getElementById('dm-peer-header').innerHTML =
+              `Message privé — ${esc(selectedDmPeer.username)} <span class="muted">(${isUserOnline(selectedDmPeer.id) ? '🟢 En ligne' : '⚫ Hors ligne'})</span>`;
+          }
+          if (inspectedMember) {
+            const stEl = document.getElementById('modal-presence-status');
+            if (stEl) {
+              const on = isUserOnline(inspectedMember.id);
+              stEl.textContent = on ? '🟢 En ligne' : '⚫ Hors ligne';
+              stEl.style.color = on ? '#7ee787' : '#9aa2b1';
+            }
+          }
+        }
+      };
+
+      presenceChannel
+        .on('presence', { event: 'sync' }, syncPresence)
+        .on('presence', { event: 'join' }, syncPresence)
+        .on('presence', { event: 'leave' }, syncPresence)
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await presenceChannel.track({
+              user_id: session.user.id,
+              username: me.username || '',
+              online_at: new Date().toISOString()
+            });
+            syncPresence();
+          }
+        });
+    }
+
+    async function pollOwnProfile() {
+      if (!session || !me) return;
+      const t = Date.now();
+      if (window.__lastProfPoll && t - window.__lastProfPoll < 4000) return;
+      window.__lastProfPoll = t;
+      const { data: p } = await supabase
+        .from('profiles')
+        .select('status, is_banned, role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+      if (p && (p.status !== me.status || !!p.is_banned !== !!me.is_banned || p.role !== me.role)) {
+        await refreshSession(true);
       }
     }
 
-    // Synchronisation automatique (sans besoin d'actualiser)
     async function syncAllMessagesNow(forceScroll = false) {
-      if (!session || !me || me.status !== 'approved' || me.is_banned) return;
+      if (!session || !me) return;
       if (window.__isSyncingMessages) return;
       window.__isSyncingMessages = true;
       try {
+        await pollOwnProfile();
         await loadChannels();
+        if (!me || me.status !== 'approved' || me.is_banned) return;
+
         if (currentView === 'chat') {
           await loadChat(forceScroll);
-        } else if (currentView === 'dm') {
-          await loadDms();
+        }
+
+        const prevIds = new Set(dmRequests.map(r => `${r.id}:${r.status}`));
+        const { data: reqs } = await supabase
+          .from('dm_requests')
+          .select('*')
+          .or(`requester_id.eq.${session.user.id},recipient_id.eq.${session.user.id}`);
+        if (reqs) {
+          const changed = reqs.some(r => !prevIds.has(`${r.id}:${r.status}`)) || reqs.length !== dmRequests.length;
+          if (changed) {
+            dmRequests = reqs;
+            updateNotifBadges();
+            renderDmList();
+            if (currentView === 'dm' && selectedDmPeer) renderDmRequestBanner();
+          }
+        }
+
+        const { data: incomingDms } = await supabase
+          .from('direct_messages')
+          .select('id, sender_id, recipient_id, content, created_at')
+          .eq('recipient_id', session.user.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        if (incomingDms && incomingDms.length > 0) {
+          if (!window.__seenDmIds) {
+            window.__seenDmIds = new Set(incomingDms.map(m => m.id));
+          } else {
+            for (const m of [...incomingDms].reverse()) {
+              if (!window.__seenDmIds.has(m.id)) {
+                window.__seenDmIds.add(m.id);
+                const isViewingThisThread = currentView === 'dm' && selectedDmPeer?.id === m.sender_id && !document.hidden;
+                const sender = members.find(x => x.id === m.sender_id);
+                if (!isViewingThisThread) {
+                  unreadByPeer[m.sender_id] = (unreadByPeer[m.sender_id] || 0) + 1;
+                  updateNotifBadges();
+                  renderDmList();
+                }
+                showDmToast(sender?.username || 'Message privé', m.content, m.sender_id);
+              }
+            }
+          }
+        }
+
+        if (currentView === 'dm' && selectedDmPeer) {
+          await loadDmThread(forceScroll);
         }
       } finally {
         window.__isSyncingMessages = false;
       }
     }
 
-    function setupRealtime() {
-      for (const ch of realtimeChannels) {
-        supabase.removeChannel(ch);
-      }
-      realtimeChannels = [];
-
-      const channelsSub = supabase
-        .channel('public-channels-live')
+    function subscribeRealtime() {
+      if (realtimeChannel) supabase.removeChannel(realtimeChannel);
+      if (window.__pollInterval) clearInterval(window.__pollInterval);
+      realtimeChannel = supabase
+        .channel('forum-messages-v15-' + Date.now())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, async () => {
           await loadChannels();
         })
-        .subscribe();
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, async () => {
+          if (me?.status === 'approved' && !me?.is_banned) await loadChat(true);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async (payload) => {
+          const prev = members.find(x => x.id === payload.new?.id);
+          const next = payload.new;
+          await loadMembers();
+          if (next && prev) {
+            if (prev.status !== 'approved' && next.status === 'approved') {
+              await postSystemAnnouncement(`${next.username} a rejoint le forum !`);
+            }
+            if (!prev.is_banned && next.is_banned) {
+              await postSystemAnnouncement(`${next.username} a été banni${next.ban_reason ? ` (${next.ban_reason})` : ''}.`);
+            }
+          }
+          if (session && payload.new?.id === session.user.id) {
+            await refreshSession(true);
+          }
+          if (currentView === 'admin') await loadAdmin();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_requests' }, async (payload) => {
+          if (!session) return;
+          const req = payload.new || payload.old;
+          if (!req || (req.requester_id !== session.user.id && req.recipient_id !== session.user.id)) return;
 
-      const msgsSub = supabase
-        .channel('public-messages-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, async (payload) => {
-          if (!payload.new?.channel_id || payload.new.channel_id === activeChannelId) {
-            await loadChat(false);
+          await loadDmRequests();
+
+          if (payload.eventType === 'INSERT' && req.recipient_id === session.user.id) {
+            const sender = members.find(m => m.id === req.requester_id);
+            showDmToast(sender?.username || 'Un membre', 'T’a envoyé une demande de DM.', req.requester_id);
+          } else if (payload.eventType === 'UPDATE' && req.requester_id === session.user.id && req.status === 'accepted') {
+            const peer = members.find(m => m.id === req.recipient_id);
+            setNotice(`${peer?.username || 'Le membre'} a accepté ta demande de DM.`);
+            if (currentView === 'dm' && selectedDmPeer?.id === req.recipient_id) {
+              await loadDmThread(true);
+            }
           }
         })
-        .subscribe();
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, async (payload) => {
+          const m = payload.new || payload.old;
+          if (!m || !session) return;
+          if (m.sender_id !== session.user.id && m.recipient_id !== session.user.id) return;
 
-      const profilesSub = supabase
-        .channel('public-profiles-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
-          await loadProfiles();
-        })
-        .subscribe();
+          const peerId = m.sender_id === session.user.id ? m.recipient_id : m.sender_id;
 
-      const presenceSub = supabase
-        .channel('midass-presence', { config: { presence: { key: me.id } } })
-        .on('presence', { event: 'sync' }, () => {
-          const state = presenceSub.presenceState();
-          onlineUserIds = new Set(Object.keys(state));
-          renderUsersSidebars();
+          if (payload.eventType === 'INSERT' && m.recipient_id === session.user.id) {
+            if (!window.__seenDmIds) window.__seenDmIds = new Set();
+            if (!window.__seenDmIds.has(m.id)) {
+              window.__seenDmIds.add(m.id);
+              const isViewingThisThread = currentView === 'dm' && selectedDmPeer?.id === m.sender_id && !document.hidden;
+              const sender = members.find(x => x.id === m.sender_id);
+              if (!isViewingThisThread) {
+                unreadByPeer[m.sender_id] = (unreadByPeer[m.sender_id] || 0) + 1;
+                updateNotifBadges();
+                renderDmList();
+              }
+              showDmToast(sender?.username || 'Message privé', m.content, m.sender_id);
+            }
+          }
+
+          if (currentView === 'dm' && selectedDmPeer?.id === peerId) {
+            await loadDmThread(true);
+          }
         })
-        .subscribe(async (status) => {
-          if (status === 'SUBSCRIBED') {
-            await presenceSub.track({ user_id: me.id, online_at: new Date().toISOString() });
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setNotice('Realtime interrompu : mode secours actif.', true);
           }
         });
 
-      realtimeChannels.push(channelsSub, msgsSub, profilesSub, presenceSub);
-
-      if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(() => {
-        syncAllMessagesNow(false);
-      }, 1500);
+      window.__pollInterval = setInterval(() => {
+        syncAllMessagesNow(false).catch(() => {});
+      }, 1200);
     }
 
-    // UI events
-    el('btnViewChat').onclick = () => switchView('chat');
-    el('btnViewDm').onclick = () => switchView('dm');
-    el('btnViewProfile').onclick = () => switchView('profile');
-    el('btnViewMod').onclick = () => switchView('mod');
-    el('btnLogout').onclick = async () => {
-      await supabase.auth.signOut();
-      window.location.href = 'index.html';
-    };
-
-    el('btnCreateChannel').onclick = createChannel;
-    el('newChannelInput').onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        createChannel();
+    function cleanupSyncChannels() {
+      if (realtimeChannel) {
+        supabase.removeChannel(realtimeChannel);
+        realtimeChannel = null;
       }
-    };
-
-    el('btnToggleLockActive').onclick = async () => {
-      const ch = channels.find((c) => c.id === activeChannelId);
-      if (ch) await toggleChannelLock(ch.id, !ch.locked);
-    };
-
-    el('btnDeleteActive').onclick = async () => {
-      const ch = channels.find((c) => c.id === activeChannelId);
-      if (ch) await deleteChannel(ch.id, ch.name);
-    };
-
-    el('composerForm').onsubmit = sendMessage;
-    el('dmRecipientSelect').onchange = loadDms;
-    el('btnSendDm').onclick = sendDm;
-    el('dmInput').onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        sendDm();
+      if (presenceChannel) {
+        supabase.removeChannel(presenceChannel);
+        presenceChannel = null;
       }
-    };
-    el('btnSaveProfile').onclick = saveProfile;
+      if (window.__pollInterval) {
+        clearInterval(window.__pollInterval);
+        window.__pollInterval = null;
+      }
+    }
 
-    // Boot
-    const { data: sessData } = await supabase.auth.getSession();
-    session = sessData?.session || null;
+    async function refreshSession(keepView = false) {
+      const { data } = await supabase.auth.getSession();
+      session = data.session;
 
-    if (!session) {
-      window.location.href = 'index.html';
-    } else {
-      await loadProfiles();
+      if (!session) {
+        me = null;
+        perms = {};
+        cleanupSyncChannels();
+        onlineUserIds = new Set();
+        window.location.href = 'index.html';
+        return;
+      }
+
+      document.getElementById('app-screen').classList.remove('hidden');
+
+      if (!window.__syncListenersBound) {
+        window.__syncListenersBound = true;
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) syncAllMessagesNow(true).catch(() => {});
+        });
+        window.addEventListener('focus', () => {
+          syncAllMessagesNow(true).catch(() => {});
+        });
+      }
+
+      if (!roles || roles.length === 0) {
+        await loadRoles();
+      }
+
+      const { data: prof } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
+      me = prof;
+      syncProfileForm();
+
+      const rDef = roles.find(r => r.name === me?.role) || {};
+      const allowed = me?.status === 'approved' && !me?.is_banned;
+      perms = allowed ? rDef : {};
+
+      document.getElementById('btn-toggle-admin').classList.toggle('hidden', !allowed || !canAdmin());
       await loadChannels();
-      await loadChat(true);
-      setupRealtime();
+
+      const blocked = document.getElementById('blocked-panel');
+      if (!allowed) {
+        blocked.classList.remove('hidden');
+        for (const id of ['chat-panel', 'profile-panel', 'dm-panel', 'admin-panel']) {
+          document.getElementById(id).classList.add('hidden');
+        }
+        if (me?.is_banned) {
+          document.getElementById('blocked-title').textContent = 'Compte banni';
+          document.getElementById('blocked-desc').textContent = me.ban_reason ? `Motif : ${me.ban_reason}` : 'Ton accès au forum a été suspendu par un administrateur.';
+        } else {
+          document.getElementById('blocked-title').textContent = me?.status === 'rejected' ? 'Compte refusé' : 'Compte en attente de validation';
+          document.getElementById('blocked-desc').textContent = 'Un administrateur doit valider ton compte avant que tu puisses accéder au salon # général.';
+        }
+        // on reste à l'écoute : dès que l'admin valide le compte, la page se débloque seule
+        if (!realtimeChannel) subscribeRealtime();
+        return;
+      }
+
+      blocked.classList.add('hidden');
+      await loadMembers();
+      await loadDmRequests();
+      const anyPanelVisible = ['chat-panel', 'profile-panel', 'dm-panel', 'admin-panel']
+        .some(id => !document.getElementById(id).classList.contains('hidden'));
+      if (!keepView || !anyPanelVisible) {
+        showView('chat');
+        await loadChat(true);
+      } else if (currentView === 'chat') {
+        await loadChat(true);
+      } else if (currentView === 'dm' && selectedDmPeer) {
+        await loadDmThread(true);
+      } else if (currentView === 'admin') {
+        await loadAdmin();
+      }
+      // on ne recrée plus les canaux à chaque rafraîchissement (ça coupait le temps réel)
+      if (!realtimeChannel) subscribeRealtime();
+      if (!presenceChannel) startPresenceTracking();
     }
+
+    async function uploadAsset(file, kind) {
+      const ext = (file.name.split('.').pop() || 'png').replace(/[^a-zA-Z0-9]/g, '');
+      const path = `${session.user.id}/${kind}_${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById('mobile-drawer')?.classList.add('hidden');
+      document.getElementById('mobile-drawer-backdrop')?.classList.add('hidden');
+    }
+    document.getElementById('btn-mobile-members')?.addEventListener('click', () => {
+      document.getElementById('mobile-drawer')?.classList.remove('hidden');
+      document.getElementById('mobile-drawer-backdrop')?.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-mobile-drawer')?.addEventListener('click', closeMobileDrawer);
+    document.getElementById('mobile-drawer-backdrop')?.addEventListener('click', closeMobileDrawer);
+
+    document.getElementById('dm-toast').addEventListener('click', async () => {
+      document.getElementById('dm-toast').classList.add('hidden');
+      if (!toastPeerId) return;
+      const peer = members.find(m => m.id === toastPeerId);
+      if (!peer) return;
+      selectedDmPeer = peer;
+      showView('dm');
+      await loadDmRequests();
+      renderDmList();
+      await loadDmThread(true);
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      await refreshSession();
+    });
+
+    document.getElementById('btn-nav-chat').addEventListener('click', async () => {
+      if (me?.status !== 'approved' || me?.is_banned) return;
+      showView('chat');
+      await loadChat(true);
+    });
+
+    document.getElementById('btn-nav-dm').addEventListener('click', async () => {
+      if (me?.status !== 'approved' || me?.is_banned) return;
+      showView('dm');
+      await loadDmRequests();
+      renderDmList();
+      if (selectedDmPeer) await loadDmThread(true);
+    });
+
+    document.getElementById('btn-nav-profile').addEventListener('click', () => {
+      if (me?.status !== 'approved' || me?.is_banned) return;
+      syncProfileForm();
+      showView('profile');
+    });
+
+    document.getElementById('me-sidebar-card').addEventListener('click', () => {
+      if (me?.status === 'approved' && !me?.is_banned) {
+        syncProfileForm();
+        showView('profile');
+      }
+    });
+
+    document.getElementById('btn-toggle-admin').addEventListener('click', async () => {
+      if (!canAdmin()) return;
+      showView('admin');
+      await loadAdmin();
+    });
+
+    function clearPendingChatImage() {
+      pendingChatImageFile = null;
+      const f = document.getElementById('chat-image-file');
+      if (f) f.value = '';
+      const bar = document.getElementById('chat-pending-image');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    document.getElementById('btn-pick-chat-image')?.addEventListener('click', () => {
+      const ch = getActiveChannel();
+      if (isChannelLockedForMe(ch)) return;
+      document.getElementById('chat-image-file')?.click();
+    });
+
+    document.getElementById('chat-image-file')?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        clearPendingChatImage();
+        return;
+      }
+      pendingChatImageFile = file;
+      const nameEl = document.getElementById('chat-pending-image-name');
+      const bar = document.getElementById('chat-pending-image');
+      if (nameEl) nameEl.textContent = `Image : ${file.name}`;
+      if (bar) bar.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-clear-chat-image')?.addEventListener('click', clearPendingChatImage);
+
+    async function sendChatMessage() {
+      if (window.__sendingChat) return;
+      window.__sendingChat = true;
+      try { await sendChatMessageInner(); } finally { window.__sendingChat = false; }
+    }
+
+    async function sendChatMessageInner() {
+      const ch = getActiveChannel();
+      if (isChannelLockedForMe(ch)) {
+        return setNotice('Ce salon est verrouillé pour les membres.', true);
+      }
+      const inp = document.getElementById('chat-input');
+      const content = inp.value.trim();
+      if ((!content && !pendingChatImageFile) || !session) return;
+
+      let imageUrl = '';
+      try {
+        if (pendingChatImageFile) {
+          imageUrl = await uploadAsset(pendingChatImageFile, 'chat');
+        }
+      } catch (err) {
+        return setNotice('Upload image : ' + err.message, true);
+      }
+
+      const payload = encodeMessagePayload(ch.id, content, imageUrl);
+      inp.value = '';
+      clearPendingChatImage();
+
+      const { error } = await supabase.from('chat_messages').insert({ author_id: session.user.id, content: payload });
+      if (error) return setNotice(error.message, true);
+      await loadChat(true);
+    }
+
+    document.getElementById('btn-send-chat').addEventListener('click', sendChatMessage);
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
+    });
+
+    document.getElementById('btn-save-profile').addEventListener('click', async () => {
+      const username = document.getElementById('prof-username').value.trim();
+      const bio = document.getElementById('prof-bio').value.trim();
+      const profile_color = document.getElementById('prof-color').value;
+      let avatar_url = document.getElementById('prof-avatar-url').value.trim();
+      let banner_url = document.getElementById('prof-banner-url').value.trim();
+
+      if (!username) return setNotice('Le pseudo est requis.', true);
+      const cleanU = username.trim().replace(/\s+/g, ' ');
+      const dup = members.find(m => m.id !== session.user.id && (m.username || '').trim().replace(/\s+/g, ' ').toLowerCase() === cleanU.toLowerCase());
+      if (dup) return setNotice('Ce pseudo est déjà utilisé par un autre membre.', true);
+
+      try {
+        const avFile = document.getElementById('prof-avatar-file').files[0];
+        const bnFile = document.getElementById('prof-banner-file').files[0];
+        if (avFile) avatar_url = await uploadAsset(avFile, 'avatar');
+        if (bnFile) banner_url = await uploadAsset(bnFile, 'banner');
+      } catch (err) {
+        return setNotice('Upload image : ' + err.message, true);
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ username, bio, profile_color, avatar_url, banner_url })
+        .eq('id', session.user.id);
+
+      if (error) return setNotice(error.message, true);
+      document.getElementById('prof-avatar-file').value = '';
+      document.getElementById('prof-banner-file').value = '';
+      setNotice('Profil enregistré.');
+      await refreshSession(true);
+      await loadMembers();
+      await loadChat(true);
+    });
+
+    async function sendDm() {
+      if (window.__sendingDm) return;
+      window.__sendingDm = true;
+      try { await sendDmInner(); } finally { window.__sendingDm = false; }
+    }
+
+    async function sendDmInner() {
+      const inp = document.getElementById('dm-input');
+      const content = inp.value.trim();
+      if (!selectedDmPeer || !session) return;
+
+      const rel = getDmRelation(selectedDmPeer.id);
+
+      if (!rel) {
+        inp.value = '';
+        await createDmRequest(selectedDmPeer.id, content);
+        return;
+      }
+
+      if (rel.status !== 'accepted') {
+        return setNotice('La demande de DM doit être acceptée avant d’envoyer des messages.', true);
+      }
+
+      if (!content) return;
+      inp.value = '';
+      const { error } = await supabase.from('direct_messages').insert({
+        sender_id: session.user.id,
+        recipient_id: selectedDmPeer.id,
+        content
+      });
+      if (error) return setNotice(error.message, true);
+      await loadDmThread(true);
+    }
+
+    document.getElementById('btn-send-dm').addEventListener('click', sendDm);
+    document.getElementById('dm-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); sendDm(); }
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('member-modal').classList.add('hidden');
+      inspectedMember = null;
+    });
+    document.getElementById('member-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'member-modal') {
+        document.getElementById('member-modal').classList.add('hidden');
+        inspectedMember = null;
+      }
+    });
+    document.getElementById('modal-dm-btn').addEventListener('click', async () => {
+      if (!inspectedMember) return;
+      selectedDmPeer = inspectedMember;
+      document.getElementById('member-modal').classList.add('hidden');
+      showView('dm');
+      await loadDmRequests();
+      renderDmList();
+      await loadDmThread(true);
+    });
+    document.getElementById('modal-ban-btn').addEventListener('click', async () => {
+      if (!inspectedMember) return;
+      const uname = inspectedMember.username;
+      const reason = prompt('Motif du bannissement (optionnel) :') || '';
+      const { error } = await supabase.from('profiles').update({ is_banned: true, ban_reason: reason }).eq('id', inspectedMember.id);
+      if (error) return setNotice(error.message, true);
+      await postSystemAnnouncement(`${uname} a été banni${reason ? ` (${reason})` : ''}.`);
+      setNotice(`${uname} a été banni.`);
+      await loadMembers();
+      openMemberModal(inspectedMember.id);
+    });
+    document.getElementById('modal-unban-btn').addEventListener('click', async () => {
+      if (!inspectedMember) return;
+      const uname = inspectedMember.username;
+      const { error } = await supabase.from('profiles').update({ is_banned: false, ban_reason: '' }).eq('id', inspectedMember.id);
+      if (error) return setNotice(error.message, true);
+      await postSystemAnnouncement(`${uname} a été débanni.`);
+      setNotice(`${uname} a été débanni.`);
+      await loadMembers();
+      openMemberModal(inspectedMember.id);
+    });
+    document.getElementById('modal-role-select').addEventListener('change', async (e) => {
+      if (!inspectedMember) return;
+      const { error } = await supabase.from('profiles').update({ role: e.target.value }).eq('id', inspectedMember.id);
+      if (error) return setNotice(error.message, true);
+      setNotice('Rôle mis à jour.');
+      await loadMembers();
+      openMemberModal(inspectedMember.id);
+    });
+    document.getElementById('modal-approve-btn').addEventListener('click', async () => {
+      if (!inspectedMember) return;
+      const uname = inspectedMember.username;
+      const { error } = await supabase.from('profiles').update({ status: 'approved' }).eq('id', inspectedMember.id);
+      if (error) return setNotice(error.message, true);
+      await postSystemAnnouncement(`${uname} a rejoint le forum !`);
+      setNotice('Membre approuvé.');
+      await loadMembers();
+    });
+    document.getElementById('modal-reject-btn').addEventListener('click', async () => {
+      if (!inspectedMember) return;
+      const { error } = await supabase.from('profiles').update({ status: 'rejected' }).eq('id', inspectedMember.id);
+      if (error) return setNotice(error.message, true);
+      setNotice('Membre refusé.');
+      await loadMembers();
+    });
+
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.admin-sec').forEach(s => s.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.atab).classList.remove('hidden');
+        await loadAdmin();
+      });
+    });
+
+    document.getElementById('btn-create-channel')?.addEventListener('click', async () => {
+      const inp = document.getElementById('new-channel-name');
+      const rawName = (inp?.value || '').trim().replace(/^#+/, '').trim();
+      if (!rawName) return setNotice('Entre un nom de salon.', true);
+      const slug = rawName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9-_]+/g, '-')
+        .replace(/^-+|-+$/g, '') || ('salon-' + Date.now());
+      if (channels.some(c => c.id === slug || c.name.toLowerCase() === rawName.toLowerCase())) {
+        return setNotice('Ce salon existe déjà.', true);
+      }
+      const { error } = await supabase
+        .from('channels')
+        .insert({ id: slug, name: rawName, locked: false });
+      if (error) return setNotice(error.message, true);
+      if (inp) inp.value = '';
+      await loadChannels();
+      setNotice(`Salon #${rawName} créé.`);
+    });
+
+    document.getElementById('btn-add-role').addEventListener('click', async () => {
+      const name = document.getElementById('role-name').value.trim().toLowerCase();
+      if (!name) return;
+      const { error } = await supabase.from('roles').insert({
+        name,
+        can_moderate: document.getElementById('perm-moderate').checked,
+        can_approve_users: document.getElementById('perm-approve').checked,
+        can_manage_roles: document.getElementById('perm-roles').checked,
+        can_manage_banned_words: document.getElementById('perm-words').checked,
+        can_view_logs: document.getElementById('perm-logs').checked
+      });
+      if (error) return setNotice(error.message, true);
+      document.getElementById('role-name').value = '';
+      await loadRoles();
+      await loadAdmin();
+    });
+
+    document.getElementById('btn-add-word').addEventListener('click', async () => {
+      const word = document.getElementById('banned-word-input').value.trim().toLowerCase();
+      if (!word || !session) return;
+      const { error } = await supabase.from('banned_words').insert({ word, added_by: session.user.id });
+      if (error) return setNotice(error.message, true);
+      document.getElementById('banned-word-input').value = '';
+      await loadAdmin();
+    });
+
+    renderChannelsSidebar();
+    wireAllButtonsForOldTablets();
+    await loadRoles();
+    await refreshSession();
+    wireAllButtonsForOldTablets();
   </script>
 </body>
 </html>
