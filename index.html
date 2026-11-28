@@ -87,8 +87,21 @@
     </form>
   </div>
 
-  <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
+    }
+  </script>
+  <script>
+  (async function () {
+    'use strict';
+    if (!window.supabase || !window.supabase.createClient) {
+      var __n = document.getElementById('guest-notice') || document.getElementById('app-notice');
+      if (__n) { __n.textContent = 'Impossible de charger la librairie (connexion internet ?). Recharge la page.'; __n.className += ' err'; }
+      return;
+    }
+    const createClient = window.supabase.createClient;
 
     const SUPABASE_URL = 'https://sdgkdiybppvsclgakdem.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_eSAcsSsTMF9p5jBUa0tIkA_XnsH3nxP';
@@ -369,6 +382,7 @@
     if (existingSession?.session) {
       goToForum();
     }
+  })();
   </script>
 </body>
 </html>
