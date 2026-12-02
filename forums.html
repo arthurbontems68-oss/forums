@@ -2592,7 +2592,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     switch (_c.label) {
                         case 0: return [4 /*yield*/, supabase
                                 .from('chat_messages')
-                                .select('id, content, created_at, author_id, profiles(id, username, role, avatar_url, profile_color, is_banned)')
+                                .select('id, content, created_at, author_id') /* V3 : jointure d'origine mise de côté car elle causait « more than one relationship » : .select('id, content, created_at, author_id, profiles(id, username, role, avatar_url, profile_color, is_banned)') — les profils viennent maintenant de la liste des membres */
                                 .order('created_at', { ascending: false })
                                 .limit(150)];
                         case 1:
